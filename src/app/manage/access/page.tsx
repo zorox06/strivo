@@ -11,12 +11,13 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/context/AuthContext';
+import LoadError from '@/components/LoadError';
 import { Users, UserPlus, Trash2, Clock, AlertCircle, CheckCircle2, ArrowLeft, Search } from 'lucide-react';
 import CatEmptyState from '@/components/CatEmptyState';
 
 export default function AccessManagementPage() {
   const router = useRouter();
-  const { user, profile, isLoading: authLoading } = useAuth();
+  const { user, profile, isLoading: authLoading, profileError, refreshProfile } = useAuth();
   const supabase = createClient();
 
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
@@ -34,10 +35,10 @@ export default function AccessManagementPage() {
   const [successMsg, setSuccessMsg] = useState('');
 
   useEffect(() => {
-    if (!authLoading && !profile?.is_admin) {
+    if (!authLoading && !profileError && !profile?.is_admin) {
       router.push('/manage');
     }
-  }, [authLoading, profile, router]);
+  }, [authLoading, profileError, profile, router]);
 
   // Load tournaments
   useEffect(() => {
@@ -186,6 +187,10 @@ export default function AccessManagementPage() {
     }
   };
 
+  if (!authLoading && profileError) {
+    return <LoadError message={profileError} onRetry={() => { void refreshProfile().catch(() => {}); }} />;
+  }
+
   if (authLoading) {
     return (
       <div className="space-y-4 py-8">
@@ -320,7 +325,7 @@ export default function AccessManagementPage() {
                         {foundPlayer.name}
                       </p>
                       <p className="text-xs text-[var(--text-muted)] font-mono">
-                        @{foundPlayer.username} • {foundPlayer.rating} Elo
+                        @{foundPlayer.username} • Rating {foundPlayer.rating}
                       </p>
                     </div>
                   </div>
@@ -434,7 +439,7 @@ export default function AccessManagementPage() {
                             {mgr.player?.name}
                           </p>
                           <p className="text-[11px] text-[var(--text-muted)] font-mono">
-                            @{mgr.player?.username} • {mgr.player?.rating} Elo
+                            @{mgr.player?.username} • Rating {mgr.player?.rating}
                           </p>
                         </div>
                       </div>

@@ -7,6 +7,7 @@ import { StrivoMark } from '@/components/Brand';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import { errorMessage } from '@/lib/errors';
+import { SKILL_LEVELS, type SkillLevel } from '@/lib/profile/levels';
 import {
   ArrowRight,
   AlertCircle,
@@ -37,7 +38,7 @@ export default function LoginPage() {
   const [regPassword, setRegPassword] = useState('');
   const [regShowPassword, setRegShowPassword] = useState(false);
   const [regGender, setRegGender] = useState<'boys' | 'girls'>('boys');
-  const [regLevel, setRegLevel] = useState<'beginner' | 'amateur' | 'intermediate' | 'advanced' | 'professional'>('intermediate');
+  const [regLevel, setRegLevel] = useState<SkillLevel>('intermediate');
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -61,21 +62,16 @@ export default function LoginPage() {
 
       // If user typed a username instead of email, resolve it
       if (!resolvedEmail.includes('@')) {
-        try {
-          const res = await fetch('/api/auth/resolve-identifier', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ identifier: cleanId }),
-          });
-          const json = await res.json();
-          if (json.email) {
-            resolvedEmail = json.email;
-          } else {
-            resolvedEmail = `${cleanId}@badminton.app`;
-          }
-        } catch {
-          resolvedEmail = `${cleanId}@badminton.app`;
+        const res = await fetch('/api/auth/resolve-identifier', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier: cleanId }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.email) {
+          throw new Error(json.error || 'No account found with this username.');
         }
+        resolvedEmail = json.email;
       }
 
       // Authenticate directly with Supabase
@@ -177,7 +173,7 @@ export default function LoginPage() {
         href="/"
         className="text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] mb-6 w-fit tap-target"
       >
-        ← Back to the arena
+        ← Back to home
       </Link>
 
       {/* Brand Hero */}
@@ -430,19 +426,12 @@ export default function LoginPage() {
             <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
               Skill Level
             </label>
-            <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
-              {(
-                [
-                  { key: 'beginner', label: 'Beginner' },
-                  { key: 'amateur', label: 'Amateur' },
-                  { key: 'intermediate', label: 'Intermediate' },
-                  { key: 'advanced', label: 'Advanced' },
-                  { key: 'professional', label: 'Professional' },
-                ] as const
-              ).map((lvl) => (
+            <div className="grid grid-cols-3 gap-1.5">
+              {SKILL_LEVELS.map((lvl) => (
                 <button
                   key={lvl.key}
                   type="button"
+                  aria-pressed={regLevel === lvl.key}
                   onClick={() => setRegLevel(lvl.key)}
                   className={`py-2 px-1.5 rounded-xl text-[11px] font-bold border transition-all text-center truncate ${
                     regLevel === lvl.key

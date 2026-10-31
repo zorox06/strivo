@@ -23,7 +23,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: { default: "Strivo — Play. Compete. Rise.", template: "%s | Strivo" },
   applicationName: "Strivo",
-  description: "Your badminton arena. Follow tournaments, track live scores, and climb the Elo leaderboard with Strivo.",
+  description: "Manage badminton tournaments, follow live scores, and track player rankings with Strivo.",
   manifest: "/manifest.json",
   icons: { apple: "/strivo-icon-192.png" },
   appleWebApp: {

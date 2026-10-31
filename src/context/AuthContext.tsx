@@ -1,8 +1,11 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
+import { watchAuthSession } from '@/lib/auth/session';
+import { normalizeSkillLevel, type SkillLevel } from '@/lib/profile/levels';
 
 export interface UserProfile {
   id: string;
@@ -12,7 +15,7 @@ export interface UserProfile {
   gender: 'boys' | 'girls';
   avatar_id: string;
   bio: string;
-  level: 'beginner' | 'amateur' | 'intermediate' | 'advanced' | 'professional';
+  level: SkillLevel;
   rating: number;
   peak_rating: number;
   matches_played: number;
@@ -25,6 +28,7 @@ interface AuthContextType {
   user: User | null;
   profile: UserProfile | null;
   isLoading: boolean;
+  profileError: string;
   hasTournamentAccess: boolean;
   managedTournamentIds: string[];
   canManageTournament: (tournamentId: string, createdBy?: string | null) => boolean;
@@ -36,6 +40,7 @@ const AuthContext = createContext<AuthContextType>({
   user: null,
   profile: null,
   isLoading: true,
+  profileError: '',
   hasTournamentAccess: false,
   managedTournamentIds: [],
   canManageTournament: () => false,
@@ -44,17 +49,21 @@ const AuthContext = createContext<AuthContextType>({
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [managedTournamentIds, setManagedTournamentIds] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [profileError, setProfileError] = useState('');
 
   const supabase = createClient();
   const profileRequest = useRef(0);
+  const accountId = useRef<string | null>(null);
   const invalidateProfile = useCallback(() => { profileRequest.current++; }, []);
 
   const loadProfile = useCallback(async (authUser: User) => {
     const request = ++profileRequest.current;
+    setProfileError('');
     try {
       // 1. Fetch profile
       const { data: prof, error: profErr } = await supabase
@@ -67,10 +76,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (profErr) throw profErr;
 
       if (prof) {
-        setProfile(prof as UserProfile);
+        setProfile({ ...prof, level: normalizeSkillLevel(prof.level) } as UserProfile);
 
         // 2. Fetch manager roles and created tournaments
-        const [{ data: managers }, { data: createdTourneys }] = await Promise.all([
+        const [{ data: managers, error: managerError }, { data: createdTourneys, error: tournamentError }] = await Promise.all([
           supabase
             .from('tournament_managers')
             .select('tournament_id')
@@ -82,6 +91,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ]);
 
         if (request !== profileRequest.current) return;
+        if (managerError) throw managerError;
+        if (tournamentError) throw tournamentError;
         const allIds = new Set<string>();
         managers?.forEach((m) => allIds.add(m.tournament_id));
         createdTourneys?.forEach((t) => allIds.add(t.id));
@@ -92,15 +103,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     } catch (err) {
       console.error('Error loading profile:', err);
-      if (request === profileRequest.current) {
-        setProfile(null);
-        setManagedTournamentIds([]);
-      }
+      // A temporary profile request failure must not clear an existing account.
+      if (request === profileRequest.current) setProfileError('Could not load your profile. Please try again.');
     }
   }, [supabase]);
 
   const refreshProfile = async () => {
-    const { data: { user: currentUser } } = await supabase.auth.getUser();
+    const { data: { user: currentUser }, error } = await supabase.auth.getUser();
+    if (error) throw error;
     if (currentUser) {
       setUser(currentUser);
       await loadProfile(currentUser);
@@ -112,52 +122,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    let active = true;
-    let profileTimer: ReturnType<typeof setTimeout> | undefined;
-    const initAuth = async () => {
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!active) return;
-        if (session?.user) {
-          setUser(session.user);
-          await loadProfile(session.user);
-        } else {
-          setUser(null);
+    const stop = watchAuthSession((listener) => {
+      const { data: { subscription } } = supabase.auth.onAuthStateChange(listener);
+      return () => subscription.unsubscribe();
+    }, {
+      setUser: (authUser) => {
+        if (accountId.current !== (authUser?.id ?? null) || !authUser) {
+          invalidateProfile();
           setProfile(null);
-        }
-      } catch (err) {
-        console.error('Auth initialization error:', err);
-      } finally {
-        if (active) setIsLoading(false);
-      }
-    };
-
-    initAuth();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        clearTimeout(profileTimer);
-        if (session?.user) {
-          setUser(session.user);
-          // Auth callbacks run while Supabase holds its session lock.
-          // Query after the callback returns to avoid blocking sign-in.
-          const authUser = session.user;
-          profileTimer = setTimeout(() => { if (active) void loadProfile(authUser); }, 0);
-        } else {
-          profileRequest.current++;
-          setUser(null);
-          setProfile(null);
+          setProfileError('');
           setManagedTournamentIds([]);
         }
-        setIsLoading(false);
-      }
-    );
+        accountId.current = authUser?.id ?? null;
+        setUser(authUser);
+      },
+      setLoading: setIsLoading,
+      loadProfile,
+    });
 
     return () => {
-      active = false;
-      clearTimeout(profileTimer);
+      stop();
       invalidateProfile();
-      subscription.unsubscribe();
     };
   }, [loadProfile, supabase, invalidateProfile]);
 
@@ -171,9 +156,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       setProfile(null);
       setManagedTournamentIds([]);
-      if (typeof window !== 'undefined') {
-        window.location.href = '/';
-      }
+      router.push('/');
+      router.refresh();
     }
   };
 
@@ -186,7 +170,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (createdBy && user?.id && createdBy === user.id) return true;
       return false;
     },
-    [profile?.is_admin, managedTournamentIds, user?.id]
+    [profile?.is_admin, managedTournamentIds, user]
   );
 
   return (
@@ -195,6 +179,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         profile,
         isLoading,
+        profileError,
         hasTournamentAccess,
         managedTournamentIds,
         canManageTournament,

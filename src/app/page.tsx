@@ -32,7 +32,7 @@ interface HomeTournamentEntry {
 }
 
 export default function HomePage() {
-  const { user, profile, isLoading: authLoading } = useAuth();
+  const { user, profile, isLoading: authLoading, profileError, refreshProfile } = useAuth();
   const supabase = createClient();
 
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
@@ -135,7 +135,7 @@ export default function HomePage() {
   return (
     <div className="space-y-7">
       <div className="flex items-end justify-between gap-4">
-        <div><p className="eyebrow">Your badminton arena</p><h1 className="text-2xl md:text-3xl font-extrabold tracking-tight mt-1">{user && profile ? `Welcome back, ${profile.name.split(' ')[0]}.` : 'Make every rally count.'}</h1></div>
+        <div><p className="eyebrow">Badminton tournaments</p><h1 className="text-2xl md:text-3xl font-extrabold tracking-tight mt-1">{user && profile ? `Welcome back, ${profile.name.split(' ')[0]}.` : 'Make every rally count.'}</h1></div>
         <span className="hidden sm:flex items-center gap-2 text-xs text-[var(--text-muted)]"><span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-ink)]" />Built for badminton</span>
       </div>
       {/* Desktop 2-column wrapper */}
@@ -145,14 +145,14 @@ export default function HomePage() {
         <div className="lg:col-span-7 space-y-5">
           {/* Hero Player Rating Card */}
           {authLoading ? (<div className="court-card skeleton-box h-80" aria-label="Loading your profile" />) : user && profile ? (
-            <div className="court-card p-6 shadow-xl relative overflow-hidden">
+            <div className="court-card card-interactive animate-block-enter p-6 shadow-xl relative overflow-hidden">
               {/* Subtle court texture inside card */}
               <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--accent-lime-muted)] rounded-full blur-3xl pointer-events-none" />
 
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3.5">
                   <div className="relative">
-                    <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-[var(--accent-lime)] glow-lime bg-[var(--surface-raised)]">
+                    <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-[var(--accent-lime)] glow-lime bg-[var(--surface-raised)] transition-transform duration-300 hover:scale-105">
                       <Image width={96} height={96}
                         src={`/avatars/${profile.avatar_id || 'cat-01'}.svg`}
                         alt={profile.name}
@@ -181,37 +181,25 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                <Link
-                  href="/profile"
-                  className="tap-target px-3 py-1.5 rounded-xl btn-secondary text-xs flex items-center gap-1"
-                >
-                  <span>Stats</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </Link>
               </div>
 
               {/* Big Scoreboard Rating Numerals (48px condensed) */}
               <div className="mt-5 pt-4 border-t border-[var(--hairline)] flex items-end justify-between">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] block mb-0.5">
-                    Elo Rating
+                    Rating
                   </span>
                   <div className="flex items-baseline gap-1.5">
                     <span className="font-sport font-black text-5xl text-[var(--accent-ink)] tabular-nums leading-none tracking-tight">
                       {profile.rating}
                     </span>
-                    {profile.matches_played < 10 && (
-                      <span className="text-xs font-bold text-amber-400 bg-amber-400/10 px-1.5 py-0.5 rounded" title="Provisional Rating">
-                        ?
-                      </span>
-                    )}
                   </div>
                 </div>
 
                 {/* Chips: Rank & Peak */}
                 <div className="flex items-center gap-2 text-right">
                   {userRank && (
-                    <div className="px-2.5 py-1 rounded-xl bg-[var(--surface-raised)] border border-[var(--hairline)]">
+                    <div className="stat-block px-2.5 py-1 rounded-xl bg-[var(--surface-raised)] border border-[var(--hairline)]">
                       <span className="text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
                         Rank
                       </span>
@@ -221,7 +209,7 @@ export default function HomePage() {
                     </div>
                   )}
 
-                  <div className="px-2.5 py-1 rounded-xl bg-[var(--surface-raised)] border border-[var(--hairline)]">
+                  <div className="stat-block px-2.5 py-1 rounded-xl bg-[var(--surface-raised)] border border-[var(--hairline)]">
                     <span className="text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
                       Peak
                     </span>
@@ -244,7 +232,7 @@ export default function HomePage() {
                     last5Form.map((f, i) => (
                       <span
                         key={i}
-                        className={`w-6 h-6 rounded-lg text-[10px] font-black flex items-center justify-center ${
+                        className={`w-6 h-6 rounded-lg text-[10px] font-black flex items-center justify-center transition-transform hover:scale-110 ${
                           f === 'W' ? 'chip-win' : 'chip-loss'
                         }`}
                       >
@@ -255,8 +243,16 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
+          ) : user ? (
+            profileError ? <LoadError message={profileError} onRetry={() => { void refreshProfile().catch(() => {}); }} /> : (
+              <div className="court-card p-6 space-y-3">
+                <h2 className="text-lg font-bold">Complete your profile</h2>
+                <p className="text-sm text-[var(--text-muted)]">Add your details to start playing.</p>
+                <Link href="/onboarding" className="btn-lime tap-target px-4 text-sm">Set up profile</Link>
+              </div>
+            )
           ) : (
-            <section className="strivo-hero court-card">
+            <section className="strivo-hero court-card card-interactive animate-block-enter">
               <div className="relative z-10 max-w-lg p-6 md:p-8">
                 <span className="hero-tag">A BETTER GAME STARTS HERE</span>
                 <h2 className="font-sport text-5xl md:text-6xl font-bold uppercase leading-[.95] mt-6">Find your game.<br /><span className="text-[#C6FF3D]">Raise your level.</span></h2>
@@ -270,7 +266,7 @@ export default function HomePage() {
 
           {/* Next Match Highlight Card */}
           {nextMatch && (
-            <div className="court-card p-5 border-l-4 border-l-[var(--accent-lime)] shadow-xl space-y-3">
+            <div className="court-card card-interactive animate-block-enter animate-glow-breathe p-5 border-l-4 border-l-[var(--accent-lime)] shadow-xl space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="live-dot" />
@@ -301,7 +297,7 @@ export default function HomePage() {
                       {nextMatch.entry_a?.player1?.name || 'TBD'}
                     </p>
                     <span className="font-sport text-xs font-bold text-[var(--text-muted)] tabular-nums">
-                      {nextMatch.entry_a?.player1?.rating || 500} Elo
+                      Rating {nextMatch.entry_a?.player1?.rating || 500}
                     </span>
                   </div>
                 </div>
@@ -316,7 +312,7 @@ export default function HomePage() {
                       {nextMatch.entry_b?.player1?.name || 'TBD'}
                     </p>
                     <span className="font-sport text-xs font-bold text-[var(--text-muted)] tabular-nums">
-                      {nextMatch.entry_b?.player1?.rating || 500} Elo
+                      Rating {nextMatch.entry_b?.player1?.rating || 500}
                     </span>
                   </div>
                   <Image width={96} height={96}
@@ -331,7 +327,7 @@ export default function HomePage() {
 
           {/* Registered Tournaments Section */}
           {registeredEntries.length > 0 && (
-            <div className="court-card p-5 border-l-4 border-l-[var(--accent-lime)] shadow-xl space-y-3">
+            <div className="court-card card-interactive animate-block-enter p-5 border-l-4 border-l-[var(--accent-lime)] shadow-xl space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Trophy className="w-4 h-4 text-[var(--accent-ink)]" />
@@ -339,13 +335,6 @@ export default function HomePage() {
                     Your Tournaments ({registeredEntries.length})
                   </span>
                 </div>
-                <Link
-                  href="/tournaments"
-                  className="text-xs text-[var(--accent-ink)] font-bold hover:underline flex items-center gap-0.5"
-                >
-                  <span>View Arena</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </Link>
               </div>
 
               <div className="space-y-2.5">
@@ -353,7 +342,7 @@ export default function HomePage() {
                   <Link
                     key={reg.id}
                     href={`/tournaments/${reg.category?.tournament?.id}`}
-                    className="block p-3.5 rounded-2xl bg-[var(--surface-raised)] border border-[var(--hairline)] hover:border-[var(--accent-lime)] transition-all group"
+                    className="block p-3.5 rounded-2xl bg-[var(--surface-raised)] border border-[var(--hairline)] hover:border-[var(--accent-lime)] transition-all duration-200 hover:-translate-y-0.5 group"
                   >
                     <div className="flex items-center justify-between">
                       <div className="min-w-0 pr-2">
@@ -400,10 +389,10 @@ export default function HomePage() {
               {profile?.is_admin && (
                 <Link
                   href="/manage/tournaments/new"
-                  className="tap-target px-2.5 py-1 rounded-xl btn-lime text-[11px] font-black flex items-center gap-1 shadow-md shadow-[rgba(198,255,61,0.2)]"
+                  className="tap-target px-2.5 py-1 rounded-xl btn-lime text-[11px] font-black flex items-center gap-1 shadow-md shadow-[rgba(198,255,61,0.2)] transition-transform hover:scale-105"
                 >
                   <PlusCircle className="w-3.5 h-3.5" />
-                  <span>Create</span>
+                  <span>Create tournament</span>
                 </Link>
               )}
               <Link
@@ -421,14 +410,12 @@ export default function HomePage() {
               title="No Tournaments Right Now"
               message={
                 profile?.is_admin
-                  ? 'Start a tournament to set up rules, add player seeds, and run brackets.'
+                  ? 'Create a tournament to get started.'
                   : 'Check back soon for upcoming tournaments and live scores.'
               }
-              actionText={profile?.is_admin ? 'Create Tournament' : undefined}
-              actionHref={profile?.is_admin ? '/manage/tournaments/new' : undefined}
             />
           ) : (
-            <div className="space-y-2.5">
+            <div className="space-y-2.5 stagger-list">
               {tournaments.map((t) => {
                 const isUserRegistered = registeredEntries.some(
                   (re) => re.category?.tournament?.id === t.id
@@ -438,7 +425,7 @@ export default function HomePage() {
                   <Link
                     key={t.id}
                     href={`/tournaments/${t.id}`}
-                    className={`block court-card p-4 hover:border-[var(--accent-lime)] transition-all hover:scale-[1.01] ${
+                    className={`block court-card card-interactive animate-block-enter p-4 ${
                       isUserRegistered ? 'border-[var(--accent-lime)] ring-1 ring-[var(--accent-lime)]/30' : ''
                     }`}
                   >
@@ -472,7 +459,7 @@ export default function HomePage() {
                         </h4>
                       </div>
 
-                      <div className="w-8 h-8 rounded-xl bg-[var(--surface-raised)] border border-[var(--hairline)] flex items-center justify-center text-[var(--text-muted)]">
+                      <div className="w-8 h-8 rounded-xl bg-[var(--surface-raised)] border border-[var(--hairline)] flex items-center justify-center text-[var(--text-muted)] transition-transform group-hover:translate-x-1">
                         <ChevronRight className="w-4 h-4" />
                       </div>
                     </div>
@@ -482,47 +469,20 @@ export default function HomePage() {
             </div>
           )}
 
-          {/* Quick Nav Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5 pt-1">
-            <Link
-              href="/leaderboard"
-              className="court-card p-4 hover:border-[var(--accent-lime)] transition-all flex items-center gap-3"
-            >
-              <div className="w-9 h-9 rounded-xl bg-[var(--surface-raised)] border border-[var(--hairline)] flex items-center justify-center text-[var(--accent-ink)] shrink-0">
-                <TrendingUp className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="font-sport font-black text-base text-[var(--text-main)] uppercase leading-none">
-                  Leaderboard
-                </p>
-                <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
-                  Track your progress
-                </p>
-              </div>
-            </Link>
-
-            <Link
-              href="/tournaments"
-              className="court-card p-4 hover:border-[var(--accent-lime)] transition-all flex items-center gap-3"
-            >
-              <div className="w-9 h-9 rounded-xl bg-[var(--surface-raised)] border border-[var(--hairline)] flex items-center justify-center text-[var(--accent-ink)] shrink-0">
-                <Swords className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="font-sport font-black text-base text-[var(--text-main)] uppercase leading-none">
-                  Brackets
-                </p>
-                <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
-                  Follow the competition
-                </p>
-              </div>
-            </Link>
-          </div>
         </div>
 
       </div>
       <section className="grid sm:grid-cols-3 gap-4 stagger-list">
-        {[{ icon: Trophy, number: '01', title: 'Find your competition', copy: 'Explore tournaments, categories, and draws in one place.' }, { icon: Swords, number: '02', title: 'Follow every rally', copy: 'Keep up with live scores and every round of the bracket.' }, { icon: TrendingUp, number: '03', title: 'See your progress', copy: 'Track your Elo, match history, and place on the leaderboard.' }].map(item => <div key={item.number} className="court-card p-5"><div className="flex justify-between items-center mb-5"><item.icon className="h-5 w-5 text-[var(--accent-ink)]" /><span className="text-xs font-mono text-[var(--text-subtle)]">{item.number}</span></div><h3 className="font-bold text-sm">{item.title}</h3><p className="text-xs text-[var(--text-muted)] leading-relaxed mt-2">{item.copy}</p></div>)}
+        {[{ icon: Trophy, number: '01', title: 'Find your competition', copy: 'Explore tournaments, categories, and draws in one place.' }, { icon: Swords, number: '02', title: 'Follow every rally', copy: 'Keep up with live scores and every round of the bracket.' }, { icon: TrendingUp, number: '03', title: 'See your progress', copy: 'Track your rating, match history, and ranking.' }].map(item => (
+          <div key={item.number} className="court-card card-interactive animate-block-enter p-5">
+            <div className="flex justify-between items-center mb-5">
+              <item.icon className="h-5 w-5 text-[var(--accent-ink)]" />
+              <span className="text-xs font-mono text-[var(--text-subtle)]">{item.number}</span>
+            </div>
+            <h3 className="font-bold text-sm">{item.title}</h3>
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed mt-2">{item.copy}</p>
+          </div>
+        ))}
       </section>
       <p className="text-[10px] text-[var(--text-muted)] text-center py-2 tracking-wider">STRIVO · PLAY. COMPETE. RISE.</p>
     </div>

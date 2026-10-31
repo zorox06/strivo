@@ -57,17 +57,17 @@ export default function TournamentsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <span className="text-[10px] font-black uppercase tracking-wider text-[var(--accent-ink)]">
-            Arena Tournaments
+            Badminton
           </span>
           <h1 className="font-sport font-black text-2xl md:text-3xl text-[var(--text-main)] uppercase tracking-tight flex items-center gap-2">
             <Trophy className="w-6 h-6 text-[var(--accent-ink)]" />
-            Tournaments & Brackets
+            Tournaments
           </h1>
           <p className="text-xs text-[var(--text-muted)]">
-            Official badminton events with live scores and bracket tabs.
+            Upcoming events, live scores, and results.
           </p>
         </div>
 
@@ -77,7 +77,7 @@ export default function TournamentsPage() {
             className="tap-target px-3.5 py-2 rounded-xl btn-lime text-xs font-black flex items-center gap-1.5 shadow-md shadow-[rgba(198,255,61,0.2)] shrink-0 transition-all hover:scale-102"
           >
             <PlusCircle className="w-4 h-4" />
-            <span>Create Tournament</span>
+            <span>Create tournament</span>
           </Link>
         )}
       </div>
@@ -94,11 +94,9 @@ export default function TournamentsPage() {
           title="No Tournaments Yet"
           message={
             hasTournamentAccess
-              ? "You haven't created any tournaments yet. Set one up in just 3 steps!"
-              : 'No tournaments are currently scheduled. Check back soon or ask your organizer!'
+              ? 'Create a tournament to get started.'
+              : 'No tournaments are currently scheduled.'
           }
-          actionText={hasTournamentAccess ? 'Create Tournament' : undefined}
-          actionHref={hasTournamentAccess ? '/manage/tournaments/new' : undefined}
         />
       ) : (
         <div className="space-y-3 stagger-list">
@@ -110,7 +108,7 @@ export default function TournamentsPage() {
               <Link
                 key={t.id}
                 href={`/tournaments/${t.id}`}
-                className={`block court-card p-5 rounded-3xl hover:border-[var(--accent-lime)] transition-all group ${
+                className={`block court-card card-interactive animate-block-enter p-5 rounded-3xl group ${
                   isRegistered
                     ? 'border-[var(--accent-lime)] ring-1 ring-[var(--accent-lime)]/40 shadow-lg shadow-[rgba(198,255,61,0.05)]'
                     : ''
@@ -146,7 +144,7 @@ export default function TournamentsPage() {
                       {t.date}
                     </p>
                   </div>
-                  <div className="w-9 h-9 rounded-2xl bg-[var(--surface-raised)] border border-[var(--hairline)] flex items-center justify-center text-[var(--text-muted)] group-hover:text-[var(--accent-ink)] group-hover:border-[var(--accent-lime)] transition-all">
+                  <div className="w-9 h-9 rounded-2xl bg-[var(--surface-raised)] border border-[var(--hairline)] flex items-center justify-center text-[var(--text-muted)] group-hover:text-[var(--accent-ink)] group-hover:border-[var(--accent-lime)] transition-all group-hover:translate-x-1">
                     <ChevronRight className="w-5 h-5" />
                   </div>
                 </div>

@@ -31,8 +31,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ email: profile.email });
     }
 
-    // Fallback: check sample email domain or standard domain
-    return NextResponse.json({ email: `${clean}@badminton.app` });
+    return NextResponse.json(
+      { error: 'No account found with this username.' },
+      { status: 404 }
+    );
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to resolve identifier';
     return NextResponse.json({ error: message }, { status: 500 });

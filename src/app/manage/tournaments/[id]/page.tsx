@@ -10,7 +10,7 @@ import React, { useEffect, useState, use, useCallback } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/context/AuthContext';
-import { Swords, UserPlus, Play, CheckCircle2, AlertCircle, Loader2, Edit2, ExternalLink, ArrowLeft, Sparkles, Maximize2, Search, Trash2, X, Plus } from 'lucide-react';
+import { Swords, UserPlus, Play, CheckCircle2, AlertCircle, Loader2, Edit2, ExternalLink, ArrowLeft, Sparkles, Maximize2, Search, Trash2, X } from 'lucide-react';
 import { generateKnockoutDraw, type KnockoutDrawResult, type KnockoutMatchNode } from '@/lib/draws/knockout';
 import { SetScore, MatchRules } from '@/lib/match/rules';
 import { evaluateSheetMatch, formatMatchupInfo } from '@/lib/match/scoring';
@@ -240,7 +240,6 @@ export default function ManageTournamentDetailPage({
     setSearchError('');
 
     try {
-      const nextSeed = entries.length + 1;
       const isDoubles = selectedCategory.type === 'doubles';
       const hasPlayer2 = isDoubles && !forceSolo && !!foundPlayer2;
 
@@ -575,7 +574,7 @@ export default function ManageTournamentDetailPage({
             href={`/tournaments/${tournament.id}`}
             className="tap-target px-3.5 py-1.5 rounded-xl bg-[var(--surface-raised)] border border-[var(--hairline)] text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center gap-1.5 transition-colors"
           >
-            <span>Public Arena</span>
+            <span>View tournament</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -671,7 +670,7 @@ export default function ManageTournamentDetailPage({
                     </span>
                   </div>
                   <p className="text-[11px] text-[var(--text-muted)] font-mono">
-                    @{foundPlayer.username} • {foundPlayer.rating} Elo ({foundPlayer.gender})
+                    @{foundPlayer.username} • Rating {foundPlayer.rating} ({foundPlayer.gender})
                   </p>
                 </div>
               </div>
@@ -739,7 +738,7 @@ export default function ManageTournamentDetailPage({
                         </span>
                       </div>
                       <p className="text-[11px] text-[var(--text-muted)] font-mono">
-                        @{foundPlayer2.username} • {foundPlayer2.rating} Elo ({foundPlayer2.gender})
+                        @{foundPlayer2.username} • Rating {foundPlayer2.rating} ({foundPlayer2.gender})
                       </p>
                     </div>
                   </div>
@@ -766,16 +765,16 @@ export default function ManageTournamentDetailPage({
               <div className="text-xs font-mono text-[var(--text-muted)]">
                 {selectedCategory?.type === 'doubles' && foundPlayer2 ? (
                   <span>
-                    Combined Team Elo:{' '}
+                    Team rating:{' '}
                     <strong className="text-[var(--accent-ink)]">
-                      {Math.round((foundPlayer.rating + foundPlayer2.rating) / 2)} Elo
+                      Rating {Math.round((foundPlayer.rating + foundPlayer2.rating) / 2)}
                     </strong>
                   </span>
                 ) : (
                   <span>
                     Player Rating:{' '}
                     <strong className="text-[var(--accent-ink)]">
-                      {foundPlayer.rating} Elo
+                      Rating {foundPlayer.rating}
                     </strong>
                   </span>
                 )}
@@ -907,7 +906,7 @@ export default function ManageTournamentDetailPage({
 
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="font-sport text-sm font-black text-[var(--accent-ink)] font-mono tabular-nums">
-                        {entry.pair_rating || entry.player1?.rating} Elo
+                        Rating {entry.pair_rating || entry.player1?.rating}
                       </span>
 
                       {isDoubles && !hasPartner && (
@@ -998,7 +997,7 @@ export default function ManageTournamentDetailPage({
                                 {assignFoundPlayer.name}
                               </p>
                               <span className="text-[10px] text-[var(--text-muted)] font-mono">
-                                @{assignFoundPlayer.username} • {assignFoundPlayer.rating} Elo
+                                @{assignFoundPlayer.username} • Rating {assignFoundPlayer.rating}
                               </span>
                             </div>
                           </div>

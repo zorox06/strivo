@@ -9,7 +9,6 @@ import {
   Trophy,
   Search,
   Crown,
-  Medal,
   Flame,
   ArrowUpDown,
   Filter,
@@ -17,6 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import LoadError from '@/components/LoadError';
+import { normalizeSkillLevel } from '@/lib/profile/levels';
 import CatEmptyState from '@/components/CatEmptyState';
 
 interface LeaderboardPlayer {
@@ -41,7 +41,7 @@ export default function LeaderboardPage() {
   const [players, setPlayers] = useState<LeaderboardPlayer[]>([]);
   const [filterGender, setFilterGender] = useState<'all' | 'boys' | 'girls'>('all');
   const [filterLevel, setFilterLevel] = useState<
-    'all' | 'beginner' | 'amateur' | 'intermediate' | 'advanced' | 'professional'
+    'all' | 'beginner' | 'intermediate' | 'advanced'
   >('all');
   const [sortBy, setSortBy] = useState<SortOption>('rating');
   const [searchQuery, setSearchQuery] = useState('');
@@ -64,13 +64,16 @@ export default function LeaderboardPage() {
       }
 
       if (filterLevel !== 'all') {
-        query = query.eq('level', filterLevel);
+        // Include older saved levels without altering existing player records.
+        const levels = filterLevel === 'beginner' ? ['beginner', 'amateur']
+          : filterLevel === 'advanced' ? ['advanced', 'professional'] : [filterLevel];
+        query = query.in('level', levels);
       }
 
       const { data, error } = await query;
       if (error) throw error;
       if (data) {
-        setPlayers(data as LeaderboardPlayer[]);
+        setPlayers(data.map((player) => ({ ...player, level: normalizeSkillLevel(player.level) })) as LeaderboardPlayer[]);
       }
     } catch {
       setLoadError('Could not load leaderboard. Please check your connection.');
@@ -80,7 +83,14 @@ export default function LeaderboardPage() {
   }, [filterGender, filterLevel, supabase]);
 
   useEffect(() => {
-    loadLeaderboard();
+    let isCancelled = false;
+
+    const runFetch = async () => {
+      if (!isCancelled) {
+        await loadLeaderboard();
+      }
+    };
+    runFetch();
 
     // Realtime listener for live rating adjustments
     const channel = supabase
@@ -95,6 +105,7 @@ export default function LeaderboardPage() {
       .subscribe();
 
     return () => {
+      isCancelled = true;
       supabase.removeChannel(channel);
     };
   }, [loadLeaderboard, retryKey, supabase]);
@@ -154,7 +165,7 @@ export default function LeaderboardPage() {
             </h1>
           </div>
           <p className="text-xs text-[var(--text-muted)] mt-0.5">
-            Live chess-style ratings ladder starting from 500 Elo.
+            Player rankings, ratings, and match records.
           </p>
         </div>
 
@@ -218,8 +229,8 @@ export default function LeaderboardPage() {
               onChange={(e) => setSortBy(e.target.value as SortOption)}
               className="tap-target px-3 py-2 pr-7 rounded-xl bg-[var(--surface)] border border-[var(--hairline)] text-xs font-bold text-[var(--text-main)] focus:outline-none focus:border-[var(--accent-lime)] appearance-none cursor-pointer"
             >
-              <option value="rating">Highest Elo</option>
-              <option value="peak">Peak Elo</option>
+              <option value="rating">Highest rating</option>
+              <option value="peak">Peak rating</option>
               <option value="matches">Most Matches</option>
               <option value="name">Name (A-Z)</option>
             </select>
@@ -230,19 +241,20 @@ export default function LeaderboardPage() {
         {/* Skill Level Filter Chips */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px]">
           <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] flex items-center gap-1 mr-1 shrink-0">
-            <Filter className="w-3 h-3" /> Tier:
+            <Filter className="w-3 h-3" /> Skill:
           </span>
-          {(['all', 'beginner', 'amateur', 'intermediate', 'advanced', 'professional'] as const).map((lvl) => (
+          {(['beginner', 'intermediate', 'advanced'] as const).map((lvl) => (
             <button
               key={lvl}
-              onClick={() => setFilterLevel(lvl)}
+              onClick={() => setFilterLevel(filterLevel === lvl ? 'all' : lvl)}
+              aria-pressed={filterLevel === lvl}
               className={`px-2.5 py-1 rounded-lg font-bold capitalize transition-all shrink-0 ${
                 filterLevel === lvl
                   ? 'bg-[var(--accent-lime-muted)] text-[var(--text-main)] border border-[var(--accent-lime)]'
                   : 'bg-[var(--surface)] text-[var(--text-muted)] border border-[var(--hairline)] hover:text-[var(--text-main)]'
               }`}
             >
-              {lvl === 'all' ? 'All Tiers' : lvl}
+              {lvl}
             </button>
           ))}
         </div>
@@ -272,7 +284,7 @@ export default function LeaderboardPage() {
         <div className="space-y-4">
           {/* Top 3 Podium (Shown when at least 3 players exist and no search is active) */}
           {top3.length >= 3 && !searchQuery && (
-            <div className="court-card p-5 pt-6 shadow-xl relative overflow-hidden">
+            <div className="court-card card-interactive animate-block-enter p-5 pt-6 shadow-xl relative overflow-hidden">
               <div className="flex items-end justify-center gap-2 sm:gap-4">
                 {/* #2 Rank (Silver) */}
                 <Link
@@ -280,7 +292,7 @@ export default function LeaderboardPage() {
                   className="flex-1 flex flex-col items-center text-center group"
                 >
                   <div className="relative mb-2">
-                    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-slate-400 bg-[var(--surface-raised)] group-hover:scale-105 transition-transform">
+                    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-slate-400 bg-[var(--surface-raised)] group-hover:scale-105 transition-transform duration-200">
                       <Image
                         width={96}
                         height={96}
@@ -293,7 +305,7 @@ export default function LeaderboardPage() {
                       2
                     </span>
                   </div>
-                  <p className="text-xs font-black text-[var(--text-main)] truncate max-w-[90px] mt-1">
+                  <p className="text-xs font-black text-[var(--text-main)] truncate max-w-[90px] mt-1 group-hover:text-[var(--accent-ink)] transition-colors">
                     {top3[1].name}
                   </p>
                   <span className="font-sport font-black text-lg text-[var(--text-main)] tabular-nums">
@@ -311,7 +323,7 @@ export default function LeaderboardPage() {
                 >
                   <div className="relative mb-2">
                     <Crown className="w-5 h-5 text-amber-400 mx-auto mb-1 animate-bounce" />
-                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-[var(--accent-lime)] glow-lime bg-[var(--surface-raised)] group-hover:scale-105 transition-transform">
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-[var(--accent-lime)] glow-lime bg-[var(--surface-raised)] group-hover:scale-110 transition-transform duration-300">
                       <Image
                         width={96}
                         height={96}
@@ -324,7 +336,7 @@ export default function LeaderboardPage() {
                       1
                     </span>
                   </div>
-                  <p className="text-xs font-black text-[var(--text-main)] truncate max-w-[100px] mt-1">
+                  <p className="text-xs font-black text-[var(--text-main)] truncate max-w-[100px] mt-1 group-hover:text-[var(--accent-ink)] transition-colors">
                     {top3[0].name}
                   </p>
                   <span className="font-sport font-black text-2xl text-[var(--accent-ink)] tabular-nums">
@@ -342,7 +354,7 @@ export default function LeaderboardPage() {
                   className="flex-1 flex flex-col items-center text-center group"
                 >
                   <div className="relative mb-2">
-                    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-amber-600 bg-[var(--surface-raised)] group-hover:scale-105 transition-transform">
+                    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-amber-600 bg-[var(--surface-raised)] group-hover:scale-105 transition-transform duration-200">
                       <Image
                         width={96}
                         height={96}
@@ -355,7 +367,7 @@ export default function LeaderboardPage() {
                       3
                     </span>
                   </div>
-                  <p className="text-xs font-black text-[var(--text-main)] truncate max-w-[90px] mt-1">
+                  <p className="text-xs font-black text-[var(--text-main)] truncate max-w-[90px] mt-1 group-hover:text-[var(--accent-ink)] transition-colors">
                     {top3[2].name}
                   </p>
                   <span className="font-sport font-black text-lg text-[var(--text-main)] tabular-nums">
@@ -370,7 +382,7 @@ export default function LeaderboardPage() {
           )}
 
           {/* Leaderboard List (Shows all filtered players or remaining players below top 3) */}
-          <div className="space-y-2">
+          <div className="space-y-2 stagger-list">
             {(top3.length >= 3 && !searchQuery ? remainingPlayers : processedPlayers).map((player) => {
               const rank = overallRankMap.get(player.id) || 1;
               const isCurrentUser = user?.id === player.id;
@@ -379,9 +391,9 @@ export default function LeaderboardPage() {
                 <Link
                   key={player.id}
                   href={`/profile/${player.username}`}
-                  className={`court-card p-3 flex items-center justify-between transition-all hover:scale-[1.01] ${
+                  className={`court-card card-interactive animate-block-enter p-3 flex items-center justify-between transition-all ${
                     isCurrentUser
-                      ? 'border-[var(--accent-lime)] bg-[var(--accent-lime-muted)]'
+                      ? 'border-[var(--accent-lime)] bg-[var(--accent-lime-muted)] ring-1 ring-[var(--accent-lime)]/30'
                       : 'hover:border-[var(--accent-lime)]'
                   }`}
                 >
@@ -440,7 +452,7 @@ export default function LeaderboardPage() {
                         {(player.matches_played || 0) < 10 && (
                           <span
                             className="text-[10px] text-amber-400 font-bold"
-                            title="Provisional (<10 matches)"
+                            title="Rating settles after your first 10 matches"
                           >
                             ?
                           </span>

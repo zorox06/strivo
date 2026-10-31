@@ -3,13 +3,15 @@
 import Image from 'next/image';
 
 import { errorMessage } from '@/lib/errors';
+import PhoneInput from '@/components/PhoneInput';
+import { SKILL_LEVELS, type SkillLevel } from '@/lib/profile/levels';
+import { formatIndianPhone } from '@/lib/profile/phone';
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import { Check, AlertCircle, Loader2, Lock, ArrowRight, ArrowLeft, Sparkles } from 'lucide-react';
-import { STARTING_LEVEL_RATINGS } from '@/lib/rating/elo';
 
 const CAT_AVATARS = [
   'cat-01', 'cat-02', 'cat-03', 'cat-04',
@@ -26,7 +28,7 @@ export default function OnboardingPage() {
   const [username, setUsername] = useState('');
   const [name, setName] = useState('');
   const [gender, setGender] = useState<'boys' | 'girls'>('boys');
-  const [level, setLevel] = useState<'beginner' | 'amateur' | 'intermediate' | 'advanced' | 'professional'>('intermediate');
+  const [level, setLevel] = useState<SkillLevel>('intermediate');
   const [avatarId, setAvatarId] = useState('cat-01');
   const [bio, setBio] = useState('');
   const [phone, setPhone] = useState('');
@@ -108,9 +110,10 @@ export default function OnboardingPage() {
 
     try {
       const startingRating = 500;
+      const contactPhone = formatIndianPhone(phone);
 
       // 1. Upsert profile
-      let { error: profileErr } = await supabase.from('profiles').upsert({
+      const { error: profileErr } = await supabase.from('profiles').upsert({
         id: user.id,
         email: user.email!,
         username: username.trim(),
@@ -125,26 +128,6 @@ export default function OnboardingPage() {
         is_admin: false,
       });
 
-      // Graceful fallback if database constraint hasn't been migrated yet to accept amateur/professional
-      if (profileErr && profileErr.code === '23514') {
-        const fallbackLevel = level === 'amateur' ? 'beginner' : level === 'professional' ? 'advanced' : level;
-        const res = await supabase.from('profiles').upsert({
-          id: user.id,
-          email: user.email!,
-          username: username.trim(),
-          name: name.trim(),
-          gender,
-          level: fallbackLevel,
-          rating: startingRating,
-          peak_rating: startingRating,
-          avatar_id: avatarId,
-          bio: bio.trim(),
-          matches_played: 0,
-          is_admin: false,
-        });
-        profileErr = res.error;
-      }
-
       if (profileErr) {
         if (profileErr.code === '23505') {
           throw new Error('This username is already taken. Please pick another.');
@@ -153,12 +136,13 @@ export default function OnboardingPage() {
       }
 
       // 2. Upsert phone contact in separate protected table
-      if (phone.trim() || showPhone) {
-        await supabase.from('player_contacts').upsert({
+      if (contactPhone) {
+        const { error: contactError } = await supabase.from('player_contacts').upsert({
           player_id: user.id,
-          phone: phone.trim() || null,
-          show_phone: showPhone,
+          phone: contactPhone,
+          show_phone: !!contactPhone && showPhone,
         });
+        if (contactError) throw contactError;
       }
 
       await refreshProfile();
@@ -230,7 +214,7 @@ export default function OnboardingPage() {
               )}
             </div>
             <p className="text-[10px] text-[var(--text-muted)] mt-1">
-              3-20 chars (e.g. arjun_smash, meera_k).
+              Use 3–20 letters, numbers, or underscores.
             </p>
           </div>
 
@@ -327,7 +311,7 @@ export default function OnboardingPage() {
               onClick={handleNextStep2}
               className="flex-1 tap-target py-3 btn-lime flex items-center justify-center gap-2"
             >
-              <span className="text-sm font-black uppercase tracking-wider">Next: Skill & Privacy</span>
+              <span className="text-sm font-black uppercase tracking-wider">Next: Profile details</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -339,20 +323,15 @@ export default function OnboardingPage() {
         <form onSubmit={handleSubmit} className="court-card p-6 shadow-xl space-y-4">
           <div>
             <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">
-              Skill Level (Initial Elo: 500)
+              Skill Level
             </label>
             <div className="space-y-2">
-              {[
-                { key: 'beginner', label: 'Beginner', rating: 500, desc: 'Learning basics & casual games' },
-                { key: 'amateur', label: 'Amateur', rating: 500, desc: 'Recreational play & club rallies' },
-                { key: 'intermediate', label: 'Intermediate', rating: 500, desc: 'Regular player with solid fundamentals' },
-                { key: 'advanced', label: 'Advanced', rating: 500, desc: 'Competitive tournament contender' },
-                { key: 'professional', label: 'Professional', rating: 500, desc: 'Elite athlete & high-performance player' },
-              ].map((lvl) => (
+              {SKILL_LEVELS.map((lvl) => (
                 <button
                   key={lvl.key}
                   type="button"
-                  onClick={() => setLevel(lvl.key as 'beginner' | 'amateur' | 'intermediate' | 'advanced' | 'professional')}
+                  onClick={() => setLevel(lvl.key)}
+                  aria-pressed={level === lvl.key}
                   className={`w-full p-3 rounded-2xl text-left border flex items-center justify-between transition-all ${
                     level === lvl.key
                       ? 'border-[var(--accent-lime)] bg-[var(--accent-lime-muted)]'
@@ -364,12 +343,10 @@ export default function OnboardingPage() {
                       {lvl.label}
                     </span>
                     <span className="text-[10px] text-[var(--text-muted)]">
-                      {lvl.desc}
+                      {lvl.description}
                     </span>
                   </div>
-                  <span className="font-sport font-black text-lg text-[var(--accent-ink)] tabular-nums">
-                    {lvl.rating}
-                  </span>
+                  {level === lvl.key && <Check className="w-4 h-4 text-[var(--accent-ink)]" />}
                 </button>
               ))}
             </div>
@@ -383,7 +360,7 @@ export default function OnboardingPage() {
               type="text"
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              placeholder="Right-handed smasher, Yonex Astrox fan"
+              placeholder="A little about you"
               className="w-full tap-target px-3.5 py-2 rounded-xl bg-[var(--surface-raised)] border border-[var(--hairline)] text-xs text-[var(--text-main)] focus:outline-none focus:border-[var(--accent-lime)]"
             />
           </div>
@@ -391,15 +368,13 @@ export default function OnboardingPage() {
           {/* Phone Privacy Box */}
           <div className="p-3.5 rounded-2xl bg-[var(--surface-raised)] border border-[var(--hairline)] space-y-2.5">
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                Phone Number (For partner coordination)
+              <label htmlFor="onboarding-phone" className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                Phone (optional)
               </label>
-              <input
-                type="tel"
+              <PhoneInput
+                id="onboarding-phone"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+1 555-0199"
-                className="w-full tap-target px-3.5 py-2 rounded-xl bg-[var(--surface)] border border-[var(--hairline)] text-xs font-mono text-[var(--text-main)] focus:outline-none focus:border-[var(--accent-lime)]"
+                onChange={setPhone}
               />
             </div>
 

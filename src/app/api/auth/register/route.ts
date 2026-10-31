@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { STARTING_LEVEL_RATINGS, DEFAULT_STARTING_RATING } from '@/lib/rating/elo';
+import { DEFAULT_STARTING_RATING } from '@/lib/rating/elo';
+import { normalizeSkillLevel } from '@/lib/profile/levels';
 
 export async function POST(request: Request) {
   try {
@@ -103,11 +104,10 @@ export async function POST(request: Request) {
 
     const userId = authData.user.id;
     const startingRating = DEFAULT_STARTING_RATING;
-    const validLevels = ['beginner', 'amateur', 'intermediate', 'advanced', 'professional'];
-    const chosenLevel = validLevels.includes(level) ? level : 'intermediate';
+    const chosenLevel = normalizeSkillLevel(level);
 
     // Create profile
-    let { error: profileError } = await supabaseAdmin.from('profiles').insert({
+    const { error: profileError } = await supabaseAdmin.from('profiles').insert({
       id: userId,
       email,
       username,
@@ -121,26 +121,6 @@ export async function POST(request: Request) {
       matches_played: 0,
       is_admin: false,
     });
-
-    // Graceful fallback if database check constraint is still ('beginner', 'intermediate', 'advanced')
-    if (profileError && profileError.code === '23514') {
-      const fallbackLevel = chosenLevel === 'amateur' ? 'beginner' : chosenLevel === 'professional' ? 'advanced' : chosenLevel;
-      const res = await supabaseAdmin.from('profiles').insert({
-        id: userId,
-        email,
-        username,
-        name,
-        gender: gender === 'girls' ? 'girls' : 'boys',
-        level: fallbackLevel,
-        rating: startingRating,
-        peak_rating: startingRating,
-        avatar_id: avatarId || 'cat-01',
-        bio: '',
-        matches_played: 0,
-        is_admin: false,
-      });
-      profileError = res.error;
-    }
 
     if (profileError) {
       console.error('Error inserting profile during registration:', profileError);

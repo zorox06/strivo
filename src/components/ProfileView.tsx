@@ -6,13 +6,17 @@ import type { Player, RatingHistory } from '@/lib/types';
 
 import { errorMessage } from '@/lib/errors';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import { Phone, Edit3, LogOut, MessageSquare, Lock, Trophy, ChevronRight } from 'lucide-react';
+import PhoneInput from '@/components/PhoneInput';
+import { SKILL_LEVELS, normalizeSkillLevel, type SkillLevel } from '@/lib/profile/levels';
+import { formatIndianPhone, indianPhoneDigits } from '@/lib/profile/phone';
 import { calculateProfileStats, playerWonMatch } from '@/lib/rating/stats';
 import CatEmptyState from '@/components/CatEmptyState';
+import LoadError from '@/components/LoadError';
 
 interface ProfileTournamentEntry {
   id: string;
@@ -44,7 +48,7 @@ const CAT_AVATARS = [
 ];
 
 export default function ProfileView({ username }: ProfileViewProps) {
-  const { user, profile: ownProfile, refreshProfile, signOut } = useAuth();
+  const { user, profile: ownProfile, refreshProfile, signOut, isLoading: authLoading, profileError } = useAuth();
   const supabase = createClient();
 
   const [profile, setProfile] = useState<Player | null>(null);
@@ -70,21 +74,46 @@ export default function ProfileView({ username }: ProfileViewProps) {
   const [editUsername, setEditUsername] = useState('');
   const [editAvatarId, setEditAvatarId] = useState('cat-01');
   const [editBio, setEditBio] = useState('');
-  const [editLevel, setEditLevel] = useState<
-    'beginner' | 'amateur' | 'intermediate' | 'advanced' | 'professional'
-  >('intermediate');
+  const [editLevel, setEditLevel] = useState<SkillLevel>('intermediate');
   const [editPhone, setEditPhone] = useState('');
   const [editShowPhone, setEditShowPhone] = useState(false);
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState('');
+  const editDialog = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isEditing) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    editDialog.current?.focus();
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsEditing(false);
+      if (event.key !== 'Tab') return;
+      const controls = editDialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select, textarea, a[href]');
+      if (!controls?.length) return;
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === editDialog.current)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleKey);
+      previouslyFocused?.focus();
+    };
+  }, [isEditing]);
 
   const isOwnProfile = !username || (ownProfile && ownProfile.username === username);
 
   const handleSignOut = async () => {
     await signOut();
-    if (typeof window !== 'undefined') {
-      window.location.href = '/';
-    }
   };
 
   useEffect(() => {
@@ -102,7 +131,7 @@ export default function ProfileView({ username }: ProfileViewProps) {
             .maybeSingle();
 
           if (p) {
-            setProfile(p as unknown as Player);
+            setProfile({ ...p, level: normalizeSkillLevel(p.level) } as unknown as Player);
             targetId = p.id;
             targetRating = p.rating;
           } else { setProfile(null); return; }
@@ -182,8 +211,8 @@ export default function ProfileView({ username }: ProfileViewProps) {
     setEditUsername(profile.username || '');
     setEditAvatarId(profile.avatar_id || 'cat-01');
     setEditBio(profile.bio || '');
-    setEditLevel(profile.level as 'beginner' | 'amateur' | 'intermediate' | 'advanced' | 'professional' || 'intermediate');
-    setEditPhone(profile.phone || '');
+    setEditLevel(normalizeSkillLevel(profile.level));
+    setEditPhone(indianPhoneDigits(profile.phone || ''));
     setEditShowPhone(profile.show_phone || false);
     setEditError('');
     setIsEditing(true);
@@ -198,6 +227,7 @@ export default function ProfileView({ username }: ProfileViewProps) {
     try {
       if (!editName.trim()) throw new Error('Please enter your name.');
       if (!/^[a-z0-9_]{3,20}$/.test(editUsername.trim().toLowerCase())) throw new Error('Username must be 3–20 lowercase letters, numbers, or underscores.');
+      const phone = formatIndianPhone(editPhone);
       
       const updatePayload: Record<string, unknown> = {
         name: editName.trim(),
@@ -207,21 +237,10 @@ export default function ProfileView({ username }: ProfileViewProps) {
         level: editLevel,
       };
 
-      let { error: pErr } = await supabase
+      const { error: pErr } = await supabase
         .from('profiles')
         .update(updatePayload)
         .eq('id', user.id);
-
-      // Graceful fallback if database constraint hasn't been migrated yet to accept amateur/professional
-      if (pErr && pErr.code === '23514') {
-        const fallbackLevel =
-          editLevel === 'amateur' ? 'beginner' : editLevel === 'professional' ? 'advanced' : editLevel;
-        const res = await supabase
-          .from('profiles')
-          .update({ ...updatePayload, level: fallbackLevel })
-          .eq('id', user.id);
-        pErr = res.error;
-      }
 
       if (pErr) throw pErr;
 
@@ -229,8 +248,8 @@ export default function ProfileView({ username }: ProfileViewProps) {
         .from('player_contacts')
         .upsert({
           player_id: user.id,
-          phone: editPhone.trim() || null,
-          show_phone: editShowPhone,
+          phone,
+          show_phone: !!phone && editShowPhone,
         });
 
       if (cErr) throw cErr;
@@ -244,7 +263,7 @@ export default function ProfileView({ username }: ProfileViewProps) {
     }
   };
 
-  if (isLoading) {
+  if (isLoading || authLoading) {
     return (
       <div className="space-y-4 py-8">
         <div className="h-44 court-card skeleton-box" />
@@ -254,6 +273,9 @@ export default function ProfileView({ username }: ProfileViewProps) {
   }
 
   if (!profile) {
+    if (isOwnProfile && profileError) {
+      return <LoadError message={profileError} onRetry={() => { void refreshProfile().catch(() => {}); }} />;
+    }
     return (
       <div className="p-10 court-card text-center space-y-2">
         <p className="text-sm font-bold text-[var(--text-main)]">Player profile not found.</p>
@@ -294,8 +316,8 @@ export default function ProfileView({ username }: ProfileViewProps) {
         {/* Left Column: Hero, Huge Scoreboard Rating & Stats */}
         <div className="lg:col-span-6 space-y-5">
           {/* Hero Profile Card */}
-          <div className="court-card p-6 shadow-xl relative overflow-hidden space-y-4">
-            <div className="flex items-start justify-between">
+          <div className="court-card card-interactive animate-block-enter p-6 shadow-xl relative overflow-hidden space-y-4">
+            <div className="flex items-start justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-4">
                 {/* Cat Avatar in Circular Frame with Lime Ring */}
                 <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-[var(--accent-lime)] glow-lime bg-[var(--surface-raised)] shrink-0">
@@ -396,7 +418,7 @@ export default function ProfileView({ username }: ProfileViewProps) {
             ) : isOwnProfile ? (
               <div className="pt-3 border-t border-[var(--hairline)] flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
                 <Lock className="w-3.5 h-3.5" />
-                <span>Phone hidden from public (enable in settings if you want partners to reach you)</span>
+                <span>Your phone number is private.</span>
               </div>
             ) : null}
           </div>
@@ -404,17 +426,17 @@ export default function ProfileView({ username }: ProfileViewProps) {
           {/* HUGE Scoreboard Rating Box (64px Condensed Numerals) */}
           <div className="court-card p-6 shadow-xl space-y-4">
             <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] block">
-              Official Elo Rating
+              Rating
             </span>
 
-            <div className="flex items-baseline justify-between">
+            <div className="flex items-baseline justify-between gap-3 flex-wrap">
               <div className="flex items-baseline gap-2">
                 <span className="font-sport font-black text-6xl sm:text-7xl text-[var(--accent-ink)] tabular-nums leading-none tracking-tight">
                   {profile.rating}
                 </span>
                 {profile.matches_played < 10 && (
-                  <span className="text-sm font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-md" title="Provisional Rating (<10 matches)">
-                    ? Provisional
+                  <span className="text-xs font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-md" title="Rating settles after your first 10 matches">
+                    New player
                   </span>
                 )}
               </div>
@@ -493,7 +515,7 @@ export default function ProfileView({ username }: ProfileViewProps) {
                 </span>
               </div>
               <div className="p-2 rounded-xl bg-[var(--surface-raised)]/60">
-                <span className="text-[9px] font-bold uppercase text-[var(--text-muted)] block">Pts Scored / Con</span>
+                <span className="text-[9px] font-bold uppercase text-[var(--text-muted)] block">Points for / against</span>
                 <span className="font-sport font-bold text-xs text-[var(--text-main)] tabular-nums">
                   {stats.pointsScored} : {stats.pointsConceded}
                 </span>
@@ -505,14 +527,11 @@ export default function ProfileView({ username }: ProfileViewProps) {
         {/* Right Column: Rating Graph & Match History */}
         <div className="lg:col-span-6 space-y-5">
           {/* Smooth Rating Graph with Touch Tooltip */}
-          <div className="court-card p-5 shadow-xl space-y-3">
+          <div className="court-card card-interactive animate-block-enter p-5 shadow-xl space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] block">
-                  Rating Trajectory
-                </span>
                 <p className="font-sport font-black text-lg text-[var(--text-main)] uppercase tracking-tight">
-                  Performance Graph
+                  Rating history
                 </p>
               </div>
 
@@ -593,7 +612,7 @@ export default function ProfileView({ username }: ProfileViewProps) {
               {/* Tooltip info */}
               {hoveredPoint && (
                 <div className="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-[var(--surface-raised)] border border-[var(--accent-lime)] text-[10px] font-mono text-[var(--accent-ink)]">
-                  Match #{hoveredPoint.index}: {hoveredPoint.rating} Elo
+                  Match #{hoveredPoint.index}: {hoveredPoint.rating}
                 </div>
               )}
             </div>
@@ -601,7 +620,7 @@ export default function ProfileView({ username }: ProfileViewProps) {
             {/* Last 5 Form Badges */}
             <div className="flex items-center justify-between pt-2 border-t border-[var(--hairline)]">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                Last 5 Outcomes
+                Recent results
               </span>
               <div className="flex items-center gap-1.5">
                 {last5.length === 0 ? (
@@ -635,7 +654,7 @@ export default function ProfileView({ username }: ProfileViewProps) {
                 href="/tournaments"
                 className="text-xs font-bold text-[var(--accent-ink)] hover:underline flex items-center gap-0.5"
               >
-                <span>Arena</span>
+                <span>Browse</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -643,7 +662,7 @@ export default function ProfileView({ username }: ProfileViewProps) {
             {registrations.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)] py-1">
                 {isOwnProfile
-                  ? "You haven't been added to any tournaments yet. Join or check back with your organizer!"
+                  ? 'You have not joined any tournaments yet.'
                   : 'No tournament entries recorded for this player yet.'}
               </p>
             ) : (
@@ -694,9 +713,7 @@ export default function ProfileView({ username }: ProfileViewProps) {
               <CatEmptyState
                 catNumber={1}
                 title="No Matches Yet"
-                message="Your next match is the start of your story."
-                actionText="Browse Tournaments"
-                actionHref="/tournaments"
+                message="Your completed matches will appear here."
               />
             ) : (
               <div className="space-y-2.5">
@@ -737,7 +754,7 @@ export default function ProfileView({ username }: ProfileViewProps) {
                           {deltaSign}
                         </span>
                         <span className="font-sport text-xs font-bold text-[var(--text-muted)] block mt-0.5 tabular-nums">
-                          {h.rating_after} Elo
+                          Rating {h.rating_after}
                         </span>
                       </div>
                     </div>
@@ -750,34 +767,14 @@ export default function ProfileView({ username }: ProfileViewProps) {
 
       </div>
 
-      {/* Sign Out Action (Own Profile) */}
-      {isOwnProfile && (
-        <div className="pt-4 flex justify-center">
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="tap-target px-5 py-2.5 rounded-xl btn-secondary text-xs text-rose-400 hover:text-rose-300 font-bold flex items-center gap-2"
-          >
-            <LogOut className="w-4 h-4" />
-            <span>Sign Out of Strivo</span>
-          </button>
-        </div>
-      )}
-
       {/* Edit Profile Modal */}
       {isEditing && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm court-card p-6 space-y-4 shadow-2xl">
+        <div ref={editDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="edit-profile-title" className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 modal-overlay">
+          <div className="w-full max-w-sm court-card modal-dialog p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="font-sport font-black text-xl text-[var(--text-main)] uppercase">
-                Edit Player Card
+              <h3 id="edit-profile-title" className="font-sport font-black text-xl text-[var(--text-main)] uppercase">
+                Edit profile
               </h3>
-              <button
-                onClick={() => setIsEditing(false)}
-                className="text-[var(--text-muted)] hover:text-white"
-              >
-                ✕
-              </button>
             </div>
 
             {editError && (
@@ -800,7 +797,7 @@ export default function ProfileView({ username }: ProfileViewProps) {
 
               <div>
                 <label className="block text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">
-                  Avatar Cat
+                  Avatar
                 </label>
                 <div className="grid grid-cols-6 gap-2">
                   {CAT_AVATARS.map((cat) => (
@@ -834,19 +831,12 @@ export default function ProfileView({ username }: ProfileViewProps) {
                 <label className="block text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">
                   Skill Level
                 </label>
-                <div className="grid grid-cols-5 gap-1.5">
-                  {(
-                    [
-                      { key: 'beginner', label: 'Beginner' },
-                      { key: 'amateur', label: 'Amateur' },
-                      { key: 'intermediate', label: 'Inter' },
-                      { key: 'advanced', label: 'Adv' },
-                      { key: 'professional', label: 'Pro' },
-                    ] as const
-                  ).map((lvl) => (
+                <div className="grid grid-cols-3 gap-1.5">
+                  {SKILL_LEVELS.map((lvl) => (
                     <button
                       key={lvl.key}
                       type="button"
+                      aria-pressed={editLevel === lvl.key}
                       onClick={() => setEditLevel(lvl.key)}
                       className={`py-2 px-1 rounded-xl text-[10px] font-bold border transition-all text-center truncate ${
                         editLevel === lvl.key
@@ -862,14 +852,13 @@ export default function ProfileView({ username }: ProfileViewProps) {
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">
-                  Phone
+                <label htmlFor="profile-phone" className="block text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">
+                  Phone (optional)
                 </label>
-                <input
-                  type="tel"
+                <PhoneInput
+                  id="profile-phone"
                   value={editPhone}
-                  onChange={(e) => setEditPhone(e.target.value)}
-                  className="w-full tap-target px-3 py-2 rounded-xl bg-[var(--surface-raised)] border border-[var(--hairline)] text-xs font-mono text-[var(--text-main)]"
+                  onChange={setEditPhone}
                 />
               </div>
 
@@ -900,19 +889,6 @@ export default function ProfileView({ username }: ProfileViewProps) {
                 </button>
               </div>
 
-              <div className="pt-2 border-t border-[var(--hairline)] flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsEditing(false);
-                    handleSignOut();
-                  }}
-                  className="text-xs font-bold text-rose-400 hover:text-rose-300 flex items-center gap-1.5 py-1"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Sign Out of Strivo</span>
-                </button>
-              </div>
             </form>
           </div>
         </div>

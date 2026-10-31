@@ -9,20 +9,21 @@ import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import { Settings, PlusCircle, Users, Shield, Calendar, ChevronRight } from 'lucide-react';
 import CatEmptyState from '@/components/CatEmptyState';
+import LoadError from '@/components/LoadError';
 
 export default function ManageDashboardPage() {
   const router = useRouter();
-  const { user, profile, hasTournamentAccess, isLoading: authLoading } = useAuth();
+  const { user, profile, hasTournamentAccess, isLoading: authLoading, profileError, refreshProfile } = useAuth();
   const supabase = createClient();
 
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (!authLoading && !hasTournamentAccess) {
+    if (!authLoading && !profileError && !hasTournamentAccess) {
       router.push('/');
     }
-  }, [authLoading, hasTournamentAccess, router]);
+  }, [authLoading, profileError, hasTournamentAccess, router]);
 
   useEffect(() => {
     async function loadManagedTournaments() {
@@ -64,6 +65,10 @@ export default function ManageDashboardPage() {
     }
   }, [user, profile, hasTournamentAccess, supabase]);
 
+  if (!authLoading && profileError) {
+    return <LoadError message={profileError} onRetry={() => { void refreshProfile().catch(() => {}); }} />;
+  }
+
   if (authLoading || isLoading) {
     return (
       <div className="space-y-4 py-8">
@@ -81,7 +86,7 @@ export default function ManageDashboardPage() {
           Access Restricted
         </p>
         <p className="text-xs text-[var(--text-muted)]">
-          You need organizer or manager permissions to view this portal.
+          Only tournament organizers and managers can access this page.
         </p>
       </div>
     );
@@ -92,11 +97,11 @@ export default function ManageDashboardPage() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
             <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-[var(--surface-raised)] border border-[var(--hairline)] text-[var(--accent-ink)]">
-              {profile?.is_admin ? 'Owner Portal' : 'Manager Portal'}
+              {profile?.is_admin ? 'Organizer' : 'Manager'}
             </span>
             {activeCount > 0 && (
               <span className="flex items-center gap-1 text-[10px] font-bold text-[var(--accent-ink)]">
@@ -117,35 +122,17 @@ export default function ManageDashboardPage() {
             className="tap-target px-3.5 py-2 rounded-xl btn-lime text-xs font-black flex items-center gap-1.5 shadow-md shadow-[rgba(198,255,61,0.2)] transition-all hover:scale-102"
           >
             <PlusCircle className="w-4 h-4" />
-            <span className="hidden sm:inline">New Tournament</span>
-            <span className="sm:hidden">Create</span>
+            <span>Create tournament</span>
           </Link>
         )}
       </div>
 
       {/* Admin Quick Action Cards */}
       {profile?.is_admin && (
-        <div className="grid grid-cols-2 gap-3">
-          <Link
-            href="/manage/tournaments/new"
-            className="p-4 court-card-raised rounded-2xl hover:border-[var(--accent-lime)] transition-all group flex items-center gap-3"
-          >
-            <div className="w-10 h-10 rounded-xl bg-[var(--accent-lime)] text-[#0B1020] flex items-center justify-center font-black shrink-0 group-hover:scale-105 transition-transform">
-              <PlusCircle className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="font-sport font-black text-sm text-[var(--text-main)] uppercase tracking-wide">
-                New Tournament
-              </p>
-              <p className="text-[11px] text-[var(--text-muted)]">
-                3-step rules & draw
-              </p>
-            </div>
-          </Link>
-
+        <div>
           <Link
             href="/manage/access"
-            className="p-4 court-card-raised rounded-2xl hover:border-[var(--accent-lime)] transition-all group flex items-center gap-3"
+            className="p-4 court-card-raised card-interactive animate-block-enter rounded-2xl hover:border-[var(--accent-lime)] transition-all group flex items-center gap-3"
           >
             <div className="w-10 h-10 rounded-xl bg-[var(--surface-raised)] border border-[var(--hairline)] flex items-center justify-center text-[var(--accent-ink)] shrink-0 group-hover:scale-105 transition-transform">
               <Users className="w-5 h-5" />
@@ -155,7 +142,7 @@ export default function ManageDashboardPage() {
                 Manager Access
               </p>
               <p className="text-[11px] text-[var(--text-muted)]">
-                Permissions & audit
+                Assign tournament managers
               </p>
             </div>
           </Link>
@@ -179,14 +166,12 @@ export default function ManageDashboardPage() {
             title="No Tournaments Yet"
             message={
               profile?.is_admin
-                ? 'Set up rules, enable singles or doubles categories, and publish brackets in 3 quick steps.'
+                ? 'Create a tournament to get started.'
                 : 'You have not been assigned to manage any tournaments yet.'
             }
-            actionText={profile?.is_admin ? 'Create First Tournament' : undefined}
-            actionHref={profile?.is_admin ? '/manage/tournaments/new' : undefined}
           />
         ) : (
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 stagger-list">
             {tournaments.map((t) => {
               const isLive = t.status === 'in_progress';
 
@@ -194,7 +179,7 @@ export default function ManageDashboardPage() {
                 <Link
                   key={t.id}
                   href={`/manage/tournaments/${t.id}`}
-                  className="block court-card p-4 rounded-2xl hover:border-[var(--accent-lime)] transition-all group"
+                  className="block court-card card-interactive animate-block-enter p-4 rounded-2xl hover:border-[var(--accent-lime)] transition-all group"
                 >
                   <div className="flex items-center justify-between">
                     <div className="space-y-1">

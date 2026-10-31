@@ -181,7 +181,13 @@ export default function TournamentDetailPage({
   useEffect(() => {
     if (!selectedCategoryId) return;
 
-    loadCategoryData();
+    let isCancelled = false;
+    const runFetch = async () => {
+      if (!isCancelled) {
+        await loadCategoryData();
+      }
+    };
+    runFetch();
 
     const channel = supabase
       .channel(`tourney-cat-${selectedCategoryId}`)
@@ -212,6 +218,7 @@ export default function TournamentDetailPage({
       .subscribe();
 
     return () => {
+      isCancelled = true;
       supabase.removeChannel(channel);
     };
   }, [selectedCategoryId, supabase, loadCategoryData]);
@@ -480,14 +487,14 @@ export default function TournamentDetailPage({
               className="tap-target px-3.5 py-1.5 rounded-xl btn-lime text-xs font-black flex items-center gap-1 shadow-md shadow-[rgba(198,255,61,0.2)] transition-all hover:scale-102"
             >
               <Edit2 className="w-3.5 h-3.5" />
-              <span>Manage Draw</span>
+              <span>Manage tournament</span>
             </Link>
           )}
         </div>
       </div>
 
       {/* Header Banner (Night-Court Motif) */}
-      <div className="court-card p-6 shadow-xl relative overflow-hidden space-y-3">
+      <div className="court-card card-interactive animate-block-enter p-6 shadow-xl relative overflow-hidden space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 mb-1.5">
@@ -622,7 +629,7 @@ export default function TournamentDetailPage({
             : null;
 
           return (
-            <div className="p-4 rounded-2xl bg-[rgba(198,255,61,0.12)] border border-[rgba(198,255,61,0.35)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg shadow-[rgba(198,255,61,0.05)]">
+            <div className="court-card card-interactive animate-block-enter p-4 rounded-2xl bg-[rgba(198,255,61,0.12)] border border-[rgba(198,255,61,0.35)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg shadow-[rgba(198,255,61,0.05)]">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-[var(--accent-lime)] text-[#0B1020] flex items-center justify-center font-black shrink-0">
                   <CheckCircle2 className="w-5 h-5 text-[#0B1020]" />
@@ -650,7 +657,7 @@ export default function TournamentDetailPage({
                         )}
                       </>
                     )}
-                    {' • '}Rating: {myEntry.pair_rating || profile?.rating || 500} Elo
+                    {' • '}Rating: {myEntry.pair_rating || profile?.rating || 500}
                     {matches.length === 0 ? ' • Waiting for tournament draw to be published' : ' • Draw is live! Check your match below.'}
                   </p>
                 </div>
@@ -679,14 +686,14 @@ export default function TournamentDetailPage({
         if (tournament.status === 'draft' && matches.length === 0) {
           if (user) {
             return (
-              <div className="p-4 rounded-2xl bg-[rgba(198,255,61,0.07)] border border-[rgba(198,255,61,0.3)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg shadow-[rgba(198,255,61,0.04)]">
+              <div className="court-card card-interactive animate-block-enter p-4 rounded-2xl bg-[rgba(198,255,61,0.07)] border border-[rgba(198,255,61,0.3)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg shadow-[rgba(198,255,61,0.04)]">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-black text-[var(--accent-ink)] uppercase tracking-wide">
                       Compete in {selectedCategory?.name}
                     </span>
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--surface-raised)] border border-[var(--hairline)] font-mono text-[var(--text-muted)]">
-                      Your Rating: {profile?.rating || 500} Elo
+                      Your Rating: {profile?.rating || 500}
                     </span>
                   </div>
                   <p className="text-[11px] text-[var(--text-muted)]">
@@ -853,7 +860,7 @@ export default function TournamentDetailPage({
                 return (
                   <div
                     key={entry.id}
-                    className={`court-card p-4 transition-all relative overflow-hidden flex flex-col justify-between ${
+                    className={`court-card card-interactive animate-block-enter p-4 transition-all relative overflow-hidden flex flex-col justify-between ${
                       isMe
                         ? 'border-[var(--accent-lime)] ring-1 ring-[var(--accent-lime)] bg-[rgba(198,255,61,0.06)] shadow-md'
                         : 'hover:border-[var(--hairline-strong)]'
@@ -921,7 +928,7 @@ export default function TournamentDetailPage({
                               {isDoubles && entry.player2 && ` & @${entry.player2.username}`}
                             </span>
                             <span className="font-sport font-bold text-[11px] text-[var(--text-muted)] tabular-nums">
-                              {entry.pair_rating || entry.player1?.rating || 500} Elo
+                              Rating {entry.pair_rating || entry.player1?.rating || 500}
                             </span>
                             {entry.player1?.level && (
                               <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] opacity-80">
@@ -1044,7 +1051,7 @@ export default function TournamentDetailPage({
                               <div>
                                 <p className="text-xs font-black text-[var(--text-main)]">{assignFoundPlayer.name}</p>
                                 <p className="text-[10px] text-[var(--text-muted)] font-mono">
-                                  @{assignFoundPlayer.username} • {assignFoundPlayer.rating} Elo
+                                  @{assignFoundPlayer.username} • Rating {assignFoundPlayer.rating}
                                 </p>
                               </div>
                             </div>
@@ -1070,12 +1077,8 @@ export default function TournamentDetailPage({
             catNumber={8}
             title="No Players Registered Yet"
             message="No players have registered or been added to this category yet."
-            actionText={isOwnerOrManager ? '+ Add Player / Team' : (user ? 'Register for Category' : undefined)}
-            onActionClick={
-              isOwnerOrManager
-                ? () => setIsAddModalOpen(true)
-                : (user ? () => handleSelfRegister(true) : undefined)
-            }
+            actionText={isOwnerOrManager ? 'Add player or team' : undefined}
+            onActionClick={isOwnerOrManager ? () => setIsAddModalOpen(true) : undefined}
           />
         )
       ) : roundsList.length > 0 ? (
@@ -1107,8 +1110,8 @@ export default function TournamentDetailPage({
                           return (
                             <div
                               key={m.id}
-                              className={`court-card p-3 rounded-2xl relative transition-all ${
-                                m.status === 'in_progress' ? 'glow-lime border-[var(--accent-lime)]' : ''
+                              className={`court-card card-interactive animate-block-enter p-3 rounded-2xl relative transition-all ${
+                                m.status === 'in_progress' ? 'glow-lime border-[var(--accent-lime)] animate-glow-breathe' : ''
                               }`}
                             >
                               {/* Winner Indicator Bar */}
@@ -1208,8 +1211,8 @@ export default function TournamentDetailPage({
                 return (
                   <div
                     key={m.id}
-                    className={`court-card p-4 transition-all relative overflow-hidden ${
-                      m.status === 'in_progress' ? 'glow-lime border-[var(--accent-lime)]' : ''
+                    className={`court-card card-interactive animate-block-enter p-4 transition-all relative overflow-hidden ${
+                      m.status === 'in_progress' ? 'glow-lime border-[var(--accent-lime)] animate-glow-breathe' : ''
                     }`}
                   >
                     {/* Winner Lime Side Bar */}
@@ -1263,7 +1266,7 @@ export default function TournamentDetailPage({
                               {nameA}
                             </p>
                             <span className="font-sport text-[11px] text-[var(--text-muted)] tabular-nums font-mono">
-                              {m.entry_a?.pair_rating || m.entry_a?.player1?.rating || 500} Elo
+                              Rating {m.entry_a?.pair_rating || m.entry_a?.player1?.rating || 500}
                               {m.entry_a?.seed && ` • #${m.entry_a.seed}`}
                             </span>
                           </div>
@@ -1305,7 +1308,7 @@ export default function TournamentDetailPage({
                               {nameB}
                             </p>
                             <span className="font-sport text-[11px] text-[var(--text-muted)] tabular-nums font-mono">
-                              {m.entry_b?.pair_rating || m.entry_b?.player1?.rating || 500} Elo
+                              Rating {m.entry_b?.pair_rating || m.entry_b?.player1?.rating || 500}
                               {m.entry_b?.seed && ` • #${m.entry_b.seed}`}
                             </span>
                           </div>
@@ -1337,10 +1340,8 @@ export default function TournamentDetailPage({
       ) : (
         <CatEmptyState
           catNumber={8}
-          title="Draw Not Generated"
-          message="No draw has been published for this category yet. Check back once registration concludes!"
-          actionText={hasTournamentAccess ? 'Manage Draw in Portal' : undefined}
-          actionHref={hasTournamentAccess ? `/manage/tournaments/${tournament.id}` : undefined}
+          title="Draw not ready"
+          message="The draw will appear when the organizer publishes it."
         />
       )}
 

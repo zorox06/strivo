@@ -120,8 +120,8 @@ export default function DoublesRegisterModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="court-card max-w-lg w-full p-6 space-y-5 rounded-3xl border border-[var(--hairline-strong)] shadow-2xl relative">
+    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto modal-overlay">
+      <div className="court-card modal-dialog max-w-lg w-full p-6 space-y-5 rounded-3xl border border-[var(--hairline-strong)] shadow-2xl relative">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-3">
           <div className="flex items-center gap-2">
@@ -175,7 +175,7 @@ export default function DoublesRegisterModal({
                   </span>
                 </div>
                 <div className="text-[11px] text-[var(--text-muted)] mt-0.5 flex items-center gap-1.5 font-mono">
-                  <span className="text-[var(--accent-ink)] font-bold">{userProfile.rating} Elo</span>
+                  <span className="text-[var(--accent-ink)] font-bold">Rating {userProfile.rating}</span>
                   <span>•</span>
                   <span className="capitalize">{userProfile.gender}</span>
                 </div>
@@ -233,7 +233,7 @@ export default function DoublesRegisterModal({
                     </span>
                   </div>
                   <div className="text-[11px] text-[var(--text-muted)] mt-0.5 flex items-center gap-1.5 font-mono">
-                    <span className="text-[var(--accent-ink)] font-bold">{partnerFound.rating} Elo</span>
+                    <span className="text-[var(--accent-ink)] font-bold">Rating {partnerFound.rating}</span>
                     <span>•</span>
                     <span className="capitalize">{partnerFound.level}</span>
                     <span>•</span>

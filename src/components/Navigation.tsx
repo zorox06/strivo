@@ -6,7 +6,7 @@ import React from 'react';
 import Brand from '@/components/Brand';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Trophy, BarChart3, User, Settings, PlusCircle, Sun, Moon } from 'lucide-react';
+import { Home, Trophy, BarChart3, User, Settings, Sun, Moon } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 
@@ -24,12 +24,9 @@ export default function Navigation() {
     { label: 'Home', href: '/', icon: Home },
     { label: 'Tournaments', href: '/tournaments', icon: Trophy },
     { label: 'Leaderboard', href: '/leaderboard', icon: BarChart3 },
-    {
-      label: 'Profile',
-      href: user ? '/profile' : '/login',
-      icon: User,
-    },
   ];
+
+  if (user) navItems.push({ label: 'Profile', href: '/profile', icon: User });
 
   if (hasTournamentAccess) {
     navItems.push({
@@ -49,17 +46,6 @@ export default function Navigation() {
         <div className="space-y-6">
           {/* Brand Logo */}
           <Brand />
-
-          {/* Organizer Quick Create Action */}
-          {profile?.is_admin && (
-            <Link
-              href="/manage/tournaments/new"
-              className="tap-target w-full py-2.5 px-4 rounded-xl btn-lime text-xs font-black flex items-center justify-center gap-2 shadow-md shadow-[rgba(198,255,61,0.2)] transition-all hover:scale-102"
-            >
-              <PlusCircle className="w-4 h-4" />
-              <span>Create Tournament</span>
-            </Link>
-          )}
 
           {/* Navigation Links */}
           <nav aria-label="Main navigation" className="space-y-1.5">
@@ -111,18 +97,14 @@ export default function Navigation() {
                 {theme === 'dark' ? 'Light mode' : 'Dark mode'}
               </span>
             </div>
-            <span className="text-[9px] uppercase font-mono text-[var(--text-muted)]">
-              Toggle
-            </span>
           </button>
 
           {/* User Profile Badge */}
           {isLoading ? (
             <div className="h-12 rounded-xl skeleton-box" />
           ) : user && profile ? (
-            <Link
-              href="/profile"
-              className="flex items-center gap-3 p-2.5 rounded-2xl bg-[var(--surface-raised)] border border-[var(--hairline)] hover:border-[var(--accent-lime)] transition-all group"
+            <div
+              className="flex items-center gap-3 p-2.5 rounded-2xl bg-[var(--surface-raised)] border border-[var(--hairline)]"
             >
               <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-[var(--accent-lime)] shrink-0">
                 <Image width={96} height={96}
@@ -142,15 +124,17 @@ export default function Navigation() {
               <div className="font-sport font-black text-sm text-[var(--accent-ink)] tabular-nums">
                 {profile.rating}
               </div>
-            </Link>
-          ) : (
+            </div>
+          ) : user ? (
+            <p className="px-3 text-xs text-[var(--text-muted)]">Signed in</p>
+          ) : pathname !== '/' ? (
             <Link
               href="/login"
               className="w-full py-2 px-3 rounded-xl btn-lime text-xs font-black text-center block shadow-md shadow-[rgba(198,255,61,0.2)]"
             >
               Sign In
             </Link>
-          )}
+          ) : null}
         </div>
       </aside>
 
@@ -174,26 +158,12 @@ export default function Navigation() {
               )}
             </button>
 
-            {/* Quick Create Tournament for Organizers */}
-            {hasTournamentAccess && (
-              <Link
-                href="/manage/tournaments/new"
-                className="tap-target px-3 py-1.5 rounded-xl btn-lime text-xs font-black flex items-center gap-1.5 shadow-md shadow-[rgba(198,255,61,0.2)] transition-all hover:scale-102"
-                title="Create Tournament"
-              >
-                <PlusCircle className="w-4 h-4" />
-                <span className="hidden sm:inline">New Tournament</span>
-                <span className="sm:hidden font-bold">New</span>
-              </Link>
-            )}
-
             {/* User Profile Pill or Sign In */}
             {isLoading ? (
               <div className="w-8 h-8 rounded-full skeleton-box" />
             ) : user && profile ? (
-              <Link
-                href="/profile"
-                className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--surface-raised)] border border-[var(--hairline)] hover:border-[var(--accent-lime)] transition-all"
+              <div
+                className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--surface-raised)] border border-[var(--hairline)]"
               >
                 <div className="w-6 h-6 rounded-full overflow-hidden border border-[var(--accent-lime)]">
                   <Image width={96} height={96}
@@ -205,15 +175,17 @@ export default function Navigation() {
                 <span className="font-sport text-sm font-black text-[var(--accent-ink)] px-1 tabular-nums">
                   {profile.rating}
                 </span>
-              </Link>
-            ) : (
+              </div>
+            ) : user ? (
+              <User className="w-5 h-5 text-[var(--text-muted)]" aria-label="Signed in" />
+            ) : pathname !== '/' ? (
               <Link
                 href="/login"
                 className="tap-target px-4 py-2 rounded-xl btn-lime text-xs font-black shadow-md shadow-[rgba(198,255,61,0.2)]"
               >
                 Sign In
               </Link>
-            )}
+            ) : null}
           </div>
         </div>
       </header>

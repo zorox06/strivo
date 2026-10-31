@@ -40,6 +40,11 @@ yarn-error.log*
 # Supabase CLI cache
 /supabase/.temp/
 
+# native mobile app and agent artifacts
+/native/
+.kilo/
+scratch/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
