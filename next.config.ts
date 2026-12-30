@@ -1,12 +1,13 @@
 import type { NextConfig } from 'next';
 import { PHASE_PRODUCTION_BUILD } from 'next/constants';
 
-const REQUIRED = ['NEXT_PUBLIC_SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY', 'CLERK_SECRET_KEY'];
+// The second name of a pair also works.
+const REQUIRED = ['NEXT_PUBLIC_SUPABASE_URL', 'SUPABASE_SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY', 'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY', 'CLERK_SECRET_KEY'];
 
 export default function config(phase: string): NextConfig {
   // Fail the build, not the live site, when a key is missing.
   if (phase === PHASE_PRODUCTION_BUILD) {
-    const missing = REQUIRED.filter((name) => !process.env[name]);
+    const missing = REQUIRED.filter((names) => !names.split('|').some((name) => process.env[name])).map((names) => names.split('|')[0]);
     if (missing.length) throw new Error(`Missing environment variables: ${missing.join(', ')}. Add them in Vercel under Settings > Environment Variables, then redeploy.`);
   }
   const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL) : null;

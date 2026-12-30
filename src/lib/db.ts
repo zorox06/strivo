@@ -6,7 +6,7 @@ let client: SupabaseClient | undefined;
 
 /** Server-only database access. It bypasses Row Level Security, so check who is asking first. */
 export function db(): SupabaseClient {
-  client ??= createClient(requireEnv('NEXT_PUBLIC_SUPABASE_URL'), requireEnv('SUPABASE_SERVICE_ROLE_KEY'), {
+  client ??= createClient(requireEnv('NEXT_PUBLIC_SUPABASE_URL'), requireEnv('SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY'), {
     auth: { autoRefreshToken: false, persistSession: false },
     // Next.js caches fetch by default in some contexts. Scores must always be fresh.
     global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
