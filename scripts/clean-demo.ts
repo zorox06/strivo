@@ -4,12 +4,11 @@ import * as path from 'path';
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
 
-import {
-  SUPABASE_URL,
-  SUPABASE_SERVICE_ROLE_KEY,
-} from '../src/lib/supabase/config';
+import { getSupabaseUrl, requireEnv } from '../src/lib/supabase/config';
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+const serviceRoleKey = requireEnv('SUPABASE_SERVICE_ROLE_KEY', process.env.SUPABASE_SERVICE_ROLE_KEY);
+
+const supabase = createClient(getSupabaseUrl(), serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 

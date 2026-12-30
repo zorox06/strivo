@@ -1,19 +1,16 @@
 import { createClient } from '@supabase/supabase-js';
 import * as dotenv from 'dotenv';
 import * as path from 'path';
+import { randomUUID } from 'crypto';
 import { generateKnockoutDraw } from '../src/lib/draws/knockout';
 
 // Load environment variables from .env.local
 dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
 
-import {
-  SUPABASE_URL,
-  SUPABASE_SERVICE_ROLE_KEY,
-  DEFAULT_USER_PASSWORD,
-} from '../src/lib/supabase/config';
+import { getSupabaseUrl, requireEnv } from '../src/lib/supabase/config';
 
-const supabaseUrl = SUPABASE_URL;
-const serviceRoleKey = SUPABASE_SERVICE_ROLE_KEY;
+const supabaseUrl = getSupabaseUrl();
+const serviceRoleKey = requireEnv('SUPABASE_SERVICE_ROLE_KEY', process.env.SUPABASE_SERVICE_ROLE_KEY);
 
 const supabase = createClient(supabaseUrl, serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
@@ -22,7 +19,9 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
 // Parse optional --email=... command line argument or use OWNER_EMAIL env
 const args = process.argv.slice(2);
 let ownerEmail = process.env.OWNER_EMAIL || 'akshayx06@badminton.app';
-const ownerPassword = process.env.OWNER_PASSWORD || DEFAULT_USER_PASSWORD;
+const ownerPassword = requireEnv('OWNER_PASSWORD', process.env.OWNER_PASSWORD);
+// Shared by the sample players. Random unless SAMPLE_PLAYER_PASSWORD is set.
+const samplePlayerPassword = process.env.SAMPLE_PLAYER_PASSWORD || randomUUID();
 
 for (const arg of args) {
   if (arg.startsWith('--email=')) {
@@ -72,7 +71,7 @@ const SAMPLE_PLAYERS: SeedPlayerDef[] = [
   { username: 'maya_c', name: 'Maya Chen', gender: 'girls', level: 'beginner', rating: 770, avatar_id: 'cat-12', bio: 'Excited for first tournament!', phone: '+15552020012', show_phone: true },
 ];
 
-async function ensureAuthUser(email: string, password: string = DEFAULT_USER_PASSWORD): Promise<string> {
+async function ensureAuthUser(email: string, password: string): Promise<string> {
   // Check if user already exists
   const { data: users, error: listError } = await supabase.auth.admin.listUsers();
   if (listError) {
@@ -145,7 +144,7 @@ async function main() {
   for (const p of SAMPLE_PLAYERS) {
     const email = `${p.username}@sample.badminton.app`;
     try {
-      const authId = await ensureAuthUser(email, DEFAULT_USER_PASSWORD);
+      const authId = await ensureAuthUser(email, samplePlayerPassword);
       playerIds[p.username] = authId;
 
       const profileData = {

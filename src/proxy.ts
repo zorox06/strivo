@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './lib/supabase/config';
+import { getSupabaseUrl, getSupabaseAnonKey } from './lib/supabase/config';
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({
@@ -10,8 +10,8 @@ export async function proxy(request: NextRequest) {
   });
 
   const supabase = createServerClient(
-    SUPABASE_URL,
-    SUPABASE_ANON_KEY,
+    getSupabaseUrl(),
+    getSupabaseAnonKey(),
     {
       cookies: {
         getAll() {

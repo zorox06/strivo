@@ -52,17 +52,18 @@ A mobile-first web app and PWA for running badminton tournaments with chess-styl
 
 - Node.js 20+ (Node 24 tested)
 - npm 10+
-- A Supabase project (project credentials are pre-configured in `.env.local`)
+- A Supabase project (copy `.env.example` to `.env.local` and fill in your project's values)
 
 ### 2. Database Schema Migration
 
 To apply the database schema and Row Level Security policies:
 
-1. Open your **Supabase Dashboard** at [https://supabase.com/dashboard/project/hccdzyhbyhanbyrbjazn](https://supabase.com/dashboard/project/hccdzyhbyhanbyrbjazn).
+1. Open your **Supabase Dashboard** at [https://supabase.com/dashboard](https://supabase.com/dashboard) and select your project.
 2. Go to the **SQL Editor** tab on the left sidebar.
 3. Open [`supabase/migrations/20260930_initial_schema.sql`](supabase/migrations/20260930_initial_schema.sql) in this repository.
 4. Copy the entire SQL content and paste it into the Supabase SQL Editor.
 5. Click **Run** to execute the migration.
+6. Repeat for `20261001_entries_rls.sql`, then `20261001_expand_player_levels.sql`, in the same folder.
 
 This will create:
 - `profiles` and `player_contacts` tables with RLS
@@ -131,7 +132,7 @@ Or set `OWNER_EMAIL` in `.env.local` and run:
 npm run seed
 ```
 
-The owner uses passwordless login by default. To set a password during seeding, add `OWNER_PASSWORD` to your local `.env.local`. Keep that file out of Git.
+`OWNER_PASSWORD` is required: set it in your local `.env.local` before seeding. Keep that file out of Git.
 
 ---
 
@@ -173,8 +174,8 @@ Open [http://localhost:3000](http://localhost:3000) on your desktop or phone (or
 1. Push your repository to GitHub.
 2. Import the project into [Vercel](https://vercel.com).
 3. Set the following Environment Variables in Vercel:
-   - `NEXT_PUBLIC_SUPABASE_URL`: `https://hccdzyhbyhanbyrbjazn.supabase.co`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`
-   - `SUPABASE_SERVICE_ROLE_KEY`: `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`
+   - `NEXT_PUBLIC_SUPABASE_URL`: your project URL
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: your publishable key
+   - `SUPABASE_SERVICE_ROLE_KEY`: your secret key (never commit it)
    - `OWNER_EMAIL`: `your-email@example.com`
 4. Click **Deploy**.

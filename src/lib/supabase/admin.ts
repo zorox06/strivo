@@ -1,8 +1,14 @@
+import 'server-only';
 import { createClient } from '@supabase/supabase-js';
-import { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } from './config';
+import { getSupabaseUrl, requireEnv } from './config';
 
 export function createAdminClient() {
-  return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+  const serviceRoleKey = requireEnv(
+    'SUPABASE_SERVICE_ROLE_KEY',
+    process.env.SUPABASE_SERVICE_ROLE_KEY
+  );
+
+  return createClient(getSupabaseUrl(), serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }
