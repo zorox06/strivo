@@ -1,11 +1,11 @@
 {
-  "name": "Strivo — Badminton Tournaments",
+  "name": "Strivo",
   "short_name": "Strivo",
-  "description": "Mobile-first Badminton tournament runner with chess-style Elo ratings",
+  "description": "Badminton tournaments, live scores and fair ratings",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0B1020",
-  "theme_color": "#0B1020",
+  "background_color": "#060A09",
+  "theme_color": "#060A09",
   "icons": [
     {
       "src": "/strivo-icon.svg",
