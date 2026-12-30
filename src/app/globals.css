@@ -69,6 +69,11 @@
   :has(> input:focus-visible) > .switch { outline: 2px solid var(--color-court); outline-offset: 3px; }
 
   .panel { border-radius: 36px; background: #fff; color: var(--color-night); --rule: var(--color-line); --soft: var(--color-quiet); --fill: var(--color-well); }
+  .sheet { position: fixed; inset: auto 0 0; width: 100%; max-width: 520px; max-height: 92dvh; margin: 0 auto; overflow-y: auto; border-radius: 28px 28px 0 0; }
+  .sheet::backdrop { background: rgb(0 0 0 / .55); }
+  @media (prefers-reduced-motion: no-preference) { .sheet[open] { animation: sheet .35s var(--ease-swift); } }
+  @keyframes sheet { from { transform: translateY(100%); } }
+
   .problem { color: var(--color-out); font-weight: 500; }
   .tone-dark .problem { color: #FFB4A3; }
   .tone-dark .panel .problem, .tone-dark .tone-light .problem { color: var(--color-out); }

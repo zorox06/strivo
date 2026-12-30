@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { ClerkProvider } from '@clerk/nextjs';
+import InstallPrompt from '@/components/InstallPrompt';
+import { CATCH_INSTALL } from '@/lib/install';
 import './globals.css';
 
 const hanken = localFont({ src: './hanken.woff2', variable: '--font-hanken', weight: '100 900', display: 'swap' });
@@ -33,7 +35,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       }}
     >
       <html lang="en" className={hanken.variable}>
-        <body>{children}</body>
+        <body>
+          <script dangerouslySetInnerHTML={{ __html: CATCH_INSTALL }} />
+          {children}
+          <InstallPrompt />
+        </body>
       </html>
     </ClerkProvider>
   );
