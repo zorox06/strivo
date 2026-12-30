@@ -1,25 +1,23 @@
-import type { RatingHistory } from '../types';
+import type { SetScore } from '../match/rules';
 
-export function playerWonMatch(record: RatingHistory, playerId: string): boolean {
-  const match = record.match;
-  if (!match?.winner_id) return record.delta > 0;
-  const sideA = match.entry_a;
-  const isSideA = sideA?.player1?.id === playerId || sideA?.player2?.id === playerId;
-  return match.winner_id === (isSideA ? sideA?.id : match.entry_b?.id);
+export interface PlayedMatch {
+  won: boolean;
+  /** The match's sets, and whether the player was on side B. */
+  sets: SetScore[];
+  flip: boolean;
 }
 
-export function calculateProfileStats(history: RatingHistory[], playerId: string) {
-  let wins = 0, losses = 0, streak = 0, bestStreak = 0, pointsScored = 0, pointsConceded = 0;
-  for (const record of history) {
-    if (playerWonMatch(record, playerId)) { wins++; streak = streak >= 0 ? streak + 1 : 1; }
+/** Totals from a player's matches, oldest first. */
+export function calculateProfileStats(matches: PlayedMatch[]) {
+  let wins = 0, losses = 0, streak = 0, bestStreak = 0, pointsFor = 0, pointsAgainst = 0;
+  for (const { won, sets, flip } of matches) {
+    if (won) { wins++; streak = streak >= 0 ? streak + 1 : 1; }
     else { losses++; streak = streak <= 0 ? streak - 1 : -1; }
     bestStreak = Math.max(bestStreak, streak);
-    const sideA = record.match?.entry_a;
-    const isSideA = sideA?.player1?.id === playerId || sideA?.player2?.id === playerId;
-    for (const set of record.match?.set_scores ?? []) {
-      pointsScored += isSideA ? set.side_a : set.side_b;
-      pointsConceded += isSideA ? set.side_b : set.side_a;
+    for (const set of sets) {
+      pointsFor += flip ? set.side_b : set.side_a;
+      pointsAgainst += flip ? set.side_a : set.side_b;
     }
   }
-  return { wins, losses, winRate: wins + losses ? Math.round(wins / (wins + losses) * 100) : 0, currentStreak: streak, bestStreak, pointsScored, pointsConceded };
+  return { wins, losses, winRate: wins + losses ? Math.round((wins / (wins + losses)) * 100) : 0, streak, bestStreak, pointsFor, pointsAgainst };
 }

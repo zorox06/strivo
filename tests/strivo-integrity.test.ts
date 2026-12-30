@@ -4,7 +4,6 @@ import { DEFAULT_MATCH_RULES, evaluateMatch, evaluateSetScore } from '../src/lib
 import { calculateProfileStats } from '../src/lib/rating/stats';
 import { generateKnockoutDraw } from '../src/lib/draws/knockout';
 import { buildKnockoutRows } from '../src/lib/draws/persist';
-import type { RatingHistory } from '../src/lib/types';
 
 describe('Strivo scoring regressions', () => {
   it('keeps best of three open after one completed set', () => {
@@ -28,12 +27,14 @@ describe('Strivo scoring regressions', () => {
 });
 
 describe('Strivo profile statistics', () => {
-  const history = [{ delta: 0, match: { winner_id: 'entry-a', entry_a: { id: 'entry-a', player1: { id: 'one' }, player2: { id: 'two' } }, entry_b: { id: 'entry-b', player1: { id: 'three' }, player2: null }, set_scores: [{ set: 1, side_a: 21, side_b: 17 }] } }] as unknown as RatingHistory[];
-  it('recognizes a doubles partner on side A and counts their points', () => {
-    expect(calculateProfileStats(history, 'two')).toMatchObject({ wins: 1, losses: 0, pointsScored: 21, pointsConceded: 17 });
+  const sets = [{ set: 1, side_a: 21, side_b: 17 }];
+  it('counts points from the player’s own side', () => {
+    expect(calculateProfileStats([{ won: true, sets, flip: false }])).toMatchObject({ wins: 1, losses: 0, pointsFor: 21, pointsAgainst: 17 });
+    expect(calculateProfileStats([{ won: false, sets, flip: true }])).toMatchObject({ wins: 0, losses: 1, pointsFor: 17, pointsAgainst: 21 });
   });
-  it('records a loss despite a rounded Elo delta of zero', () => {
-    expect(calculateProfileStats(history, 'three')).toMatchObject({ wins: 0, losses: 1, pointsScored: 17, pointsConceded: 21 });
+  it('tracks the current and best streaks', () => {
+    const run = [true, true, true, false, true].map((won) => ({ won, sets, flip: false }));
+    expect(calculateProfileStats(run)).toMatchObject({ streak: 1, bestStreak: 3, winRate: 80 });
   });
 });
 
