@@ -27,10 +27,10 @@ export default function Landing() {
         </Backdrop>
         <header className={`${wrap} flex h-20 items-center justify-between`}>
           <Brand />
-          <nav aria-label="Main" className="flex items-center gap-5 md:gap-8">
+          <nav aria-label="Main" className="flex items-center gap-5 md:gap-7 md:rounded-full md:bg-night md:py-1.5 md:pl-7 md:pr-1.5">
             <Link href="/ratings" className="hidden leading-[2.75] md:block">Ratings</Link>
             <Link href="/sign-in" className="font-medium leading-[2.75]">Sign in</Link>
-            <Link href="/sign-up" className="tone-light btn btn-small hidden !bg-night !text-feather md:inline-flex">Join Strivo</Link>
+            <Link href="/sign-up" className="btn btn-main btn-small hidden md:inline-flex">Join Strivo</Link>
           </nav>
         </header>
         <div className={`${wrap} flex flex-1 flex-col justify-end pb-14 md:justify-center md:pb-24`}>

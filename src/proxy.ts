@@ -5,7 +5,7 @@ const isPublic = createRouteMatcher(['/', '/ratings', '/sign-in(.*)', '/sign-up(
 
 export default clerkMiddleware(async (auth, request) => {
   if (!isPublic(request)) await auth.protect();
-});
+}, { signInUrl: '/sign-in', signUpUrl: '/sign-up' });
 
 export const config = {
   matcher: [
