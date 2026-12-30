@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoPairSolos } from '@/lib/draws/autopair';
+import { autoPairSolos } from '../src/lib/draws/autopair';
 
 const solos = (...ratings: number[]) => ratings.map((rating) => ({ id: `p${rating}`, rating }));
 const ids = (list: ReturnType<typeof solos>) => autoPairSolos(list).pairs.map((p) => [p.player1.id, p.player2.id]);
