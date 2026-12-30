@@ -6,7 +6,7 @@ import { db, one } from './db';
 import type { Access, Player } from './types';
 
 export const PLAYER_COLUMNS =
-  'id, username, name, gender, avatar_url, bio, level, rating, rating_deviation, peak_rating, matches_played, last_played_at, is_admin';
+  'id, username, name, avatar_url, bio, level, rating, rating_deviation, peak_rating, matches_played, last_played_at, is_admin';
 
 /** Who is signed in. `player` is null until they finish setting up. */
 export const getViewer = cache(async (): Promise<{ clerkId: string; player: Player | null } | null> => {

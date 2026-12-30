@@ -26,7 +26,6 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const matches = bundle.matches.filter((m) => m.categoryId === category?.id);
   const mine = entries.find((e) => inEntry(e, player));
   const access = await getAccess(id);
-  const canPlay = category && (category.gender === 'mixed' || category.gender === player.gender);
   const final = category?.status === 'completed' ? matches.filter((m) => m.stage === 'knockout').sort((a, b) => b.round - a.round)[0] : null;
   const champion = final ? (final.winnerId === final.a?.id ? final.a : final.b) : null;
   return (
@@ -58,9 +57,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               <aside className="rule self-start pt-6">
                 {mine ? (
                   <><p className="text-[22px] font-medium tracking-[-.02em]">You’re in{mine.solo ? '. We’ll find you a partner.' : '.'}</p><p className="soft mb-6 mt-2">The draw shows up here once the organiser publishes it.</p><Act action={removeEntry.bind(null, mine.id)} confirm={`Withdraw from ${category.name.toLowerCase()}?`} className="btn btn-quiet">Withdraw</Act></>
-                ) : canPlay ? (
+                ) : (
                   <><p className="text-[22px] font-medium tracking-[-.02em]">Entries are open.</p><p className="soft mb-6 mt-2">They close when the draw comes out.</p><Link href={`/tournaments/${id}/enter?c=${category.id}`} className="btn btn-main">Enter {category.name.toLowerCase()}</Link></>
-                ) : <p className="soft">This one is for {category.gender} only.</p>}
+                )}
               </aside>
             </div>
           )}

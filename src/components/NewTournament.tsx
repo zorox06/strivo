@@ -8,7 +8,7 @@ import type { Format } from '@/lib/types';
 import type { MatchRules } from '@/lib/match/rules';
 
 const FORMATS: [Format, string][] = [['knockout', 'Knockout'], ['groups_knockout', 'Groups, then knockout'], ['swiss', 'Swiss']];
-const NAMES = ['Boys singles', 'Girls singles', 'Boys doubles', 'Girls doubles', 'Mixed doubles'];
+const NAMES = ['Singles', 'Doubles'];
 
 function Word({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
   return <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="word">{options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}</select>;
@@ -18,7 +18,7 @@ const numbers = (list: number[]): [string, string][] => list.map((n) => [String(
 export default function NewTournament({ today }: { today: string }) {
   const router = useRouter();
   const [rules, setRules] = useState<MatchRules>({ sets: 3, points_per_set: 21, win_by_2: true, point_cap: 30, deciding_set_points: null });
-  const [formats, setFormats] = useState<Record<string, Format | null>>({ 'Boys singles': 'knockout', 'Girls singles': 'knockout' });
+  const [formats, setFormats] = useState<Record<string, Format | null>>({ Singles: 'knockout' });
   const [error, setError] = useState('');
   const [busy, start] = useTransition();
   const set = (patch: Partial<MatchRules>) => setRules((r) => {

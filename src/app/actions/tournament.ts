@@ -30,13 +30,7 @@ function checkRules(input: MatchRules): MatchRules {
   return { sets, points_per_set: points, win_by_2: !!input.win_by_2, point_cap: cap, deciding_set_points: decider };
 }
 
-const CATEGORIES: Record<string, Pick<Category, 'type' | 'gender'>> = {
-  'Boys singles': { type: 'singles', gender: 'boys' },
-  'Girls singles': { type: 'singles', gender: 'girls' },
-  'Boys doubles': { type: 'doubles', gender: 'boys' },
-  'Girls doubles': { type: 'doubles', gender: 'girls' },
-  'Mixed doubles': { type: 'doubles', gender: 'mixed' },
-};
+const CATEGORIES: Record<string, Pick<Category, 'type'>> = { Singles: { type: 'singles' }, Doubles: { type: 'doubles' } };
 const FORMATS: Format[] = ['knockout', 'groups_knockout', 'swiss'];
 
 export async function createTournament(input: { name: string; date: string; courts: number; rules: MatchRules; categories: { name: string; format: Format }[] }) {
@@ -75,7 +69,7 @@ export async function deleteTournament(tournamentId: string) {
 }
 
 async function openCategory(categoryId: string) {
-  const category = await one<Category>(db().from('categories').select('id, tournament_id, name, type, gender, format, status, rounds_planned, position').eq('id', categoryId).maybeSingle());
+  const category = await one<Category>(db().from('categories').select('id, tournament_id, name, type, format, status, rounds_planned, position').eq('id', categoryId).maybeSingle());
   if (!category) throw new Problem('That category is gone.');
   if (category.status !== 'draft') throw new Problem('The draw is out, so entries are closed.');
   const drawn = await rows(db().from('matches').select('id').eq('category_id', categoryId).limit(1));
@@ -84,13 +78,6 @@ async function openCategory(categoryId: string) {
 }
 
 const getPlayers = (ids: string[]) => rows<Player>(db().from('profiles').select(PLAYER_COLUMNS).in('id', ids));
-
-function checkSide(category: Category, players: Player[]) {
-  for (const p of players) {
-    if (category.gender !== 'mixed' && p.gender !== category.gender) throw new Problem(`${p.name} plays in the ${p.gender} draws, so can’t enter ${category.name.toLowerCase()}.`);
-  }
-  if (category.gender === 'mixed' && players.length === 2 && players[0].gender === players[1].gender) throw new Problem('A mixed pair is one boy and one girl.');
-}
 
 /** Adds a player or pair. Players can enter themselves; organisers can enter anyone. */
 export async function addEntry(categoryId: string, playerId: string, partnerId: string | null) {
@@ -104,7 +91,6 @@ export async function addEntry(categoryId: string, playerId: string, partnerId: 
     const ids = [playerId, ...(partnerId ? [partnerId] : [])];
     const players = await getPlayers(ids);
     if (players.length !== ids.length) throw new Problem('That player wasn’t found.');
-    checkSide(category, players);
     await rows(db().from('entries').insert({ category_id: categoryId, player1_id: playerId, player2_id: partnerId }));
     await log(category.tournament_id, player.id, 'entry_added', { names: ids.map((id) => players.find((p) => p.id === id)!.name).join(' and '), category: category.name });
     revalidatePath('/', 'layout');
@@ -131,7 +117,6 @@ export async function pairEntry(entryId: string, partnerId: string) {
     if (solo?.player2_id) throw new Problem('They already have a partner.');
     const players = await getPlayers([entry.player1_id, partnerId]);
     if (players.length !== 2) throw new Problem('That player wasn’t found.');
-    checkSide(category, players);
     if (solo) await rows(db().from('entries').delete().eq('id', solo.id));
     await rows(db().from('entries').update({ player2_id: partnerId }).eq('id', entryId));
     await log(category.tournament_id, player.id, 'entry_paired', { names: players.map((p) => p.name).join(' and '), category: category.name });
@@ -160,7 +145,7 @@ export async function pairEveryone(categoryId: string) {
     const player = await mustManage(category.tournament_id, 'entries');
     const bundle = await getTournament(category.tournament_id);
     const waiting = bundle!.entries.filter((e) => e.categoryId === categoryId && e.solo);
-    const { pairs } = autoPairSolos(waiting.map((e) => e.players[0]), category.gender);
+    const { pairs } = autoPairSolos(waiting.map((e) => e.players[0]));
     if (!pairs.length) throw new Problem('There’s nobody to pair up yet.');
     for (const pair of pairs) {
       const [first, second] = [pair.player1, pair.player2].map((p) => waiting.find((e) => e.players[0].id === p.id)!);

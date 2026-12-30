@@ -1,7 +1,6 @@
 import type { MatchRules, SetScore } from '@/lib/match/rules';
 import type { SkillLevel } from '@/lib/profile/levels';
 
-export type Gender = 'boys' | 'girls';
 export type Format = 'knockout' | 'groups_knockout' | 'swiss';
 export type Stage = 'knockout' | 'group' | 'swiss';
 export type Access = 'entries' | 'full' | null;
@@ -10,7 +9,6 @@ export interface Player {
   id: string;
   username: string;
   name: string;
-  gender: Gender;
   avatar_url: string | null;
   bio: string;
   level: SkillLevel;
@@ -37,7 +35,6 @@ export interface Category {
   tournament_id: string;
   name: string;
   type: 'singles' | 'doubles';
-  gender: Gender | 'mixed';
   format: Format;
   status: 'draft' | 'in_progress' | 'completed';
   rounds_planned: number | null;

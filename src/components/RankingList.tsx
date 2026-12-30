@@ -7,8 +7,6 @@ import { capital, count, firstName, plural, signed } from '@/lib/text';
 import { RANKED_AFTER } from '@/lib/rating/engine';
 import type { RankedPlayer } from '@/lib/data';
 
-const FILTERS = [['all', 'Everyone'], ['boys', 'Boys'], ['girls', 'Girls']] as const;
-
 function Form({ results }: { results: boolean[] }) {
   if (!results.length) return null;
   return (
@@ -37,22 +35,20 @@ function Row({ player, place, me, note }: { player: RankedPlayer; place: number 
 }
 
 export default function RankingList({ players, meId }: { players: RankedPlayer[]; meId: string }) {
-  const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>('all');
   const [query, setQuery] = useState('');
 
   const { ranked, settling, away } = useMemo(() => {
-    const pool = players.filter((p) => filter === 'all' || p.gender === filter);
     // Equal ratings share a place, and the next place is skipped.
-    const inOrder = pool.filter((p) => p.rank !== null);
+    const inOrder = players.filter((p) => p.rank !== null);
     const placed = inOrder.map((p) => ({ player: p, place: 1 + inOrder.filter((q) => q.rating > p.rating).length }));
     const match = (p: RankedPlayer) => `${p.name} ${p.username}`.toLowerCase().includes(query.trim().toLowerCase());
-    const rest = pool.filter((p) => p.rank === null && p.matches_played > 0 && match(p));
+    const rest = players.filter((p) => p.rank === null && p.matches_played > 0 && match(p));
     return {
       ranked: placed.filter((r) => match(r.player)),
       settling: rest.filter((p) => p.matches_played < RANKED_AFTER),
       away: rest.filter((p) => p.matches_played >= RANKED_AFTER),
     };
-  }, [players, filter, query]);
+  }, [players, query]);
 
   const mine = ranked.findIndex((r) => r.player.id === meId);
   const ahead = mine > 0 ? ranked[mine - 1].player : null;
@@ -60,12 +56,7 @@ export default function RankingList({ players, meId }: { players: RankedPlayer[]
 
   return (
     <div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div role="group" aria-label="Show" className="seg w-full sm:w-fit">
-          {FILTERS.map(([key, label]) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</button>)}
-        </div>
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a player" aria-label="Find a player" className="box !mt-0 !min-h-[50px] !rounded-full !px-5 sm:max-w-[230px]" />
-      </div>
+      <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a player" aria-label="Find a player" className="box !mt-0 !min-h-[50px] !rounded-full !px-5 sm:max-w-[320px]" />
       {mine > 0 && !query && <p className="mt-6"><a href="#me" className="link">{gap ? `${capital(count(gap))} behind ${firstName(ahead!.name)}` : `Level with ${firstName(ahead!.name)}`}</a></p>}
 
       <div aria-hidden="true" className="soft mt-7 hidden grid-cols-[48px_auto_minmax(0,1fr)_64px_64px_84px] gap-x-4 pb-3 text-[15px] md:grid">

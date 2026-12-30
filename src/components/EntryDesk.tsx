@@ -16,8 +16,6 @@ export default function EntryDesk({ category, entries, rules, canDraw }: { categ
   const [second, setSecond] = useState<Player | null>(null);
   const [pairing, setPairing] = useState<Entry | null>(null);
   const [showing, setShowing] = useState(false);
-  const inGender = (p: Player) => category.gender === 'mixed' || p.gender === category.gender;
-  const suits = (other: Player | null) => (p: Player) => inGender(p) && (category.gender !== 'mixed' || !other || other.gender !== p.gender);
   const taken = entries.flatMap((e) => e.players.map((p) => p.id));
   const sorted = [...entries].sort((a, b) => Number(a.solo) - Number(b.solo) || b.rating - a.rating);
   const solos = entries.filter((e) => e.solo);
@@ -73,7 +71,7 @@ export default function EntryDesk({ category, entries, rules, canDraw }: { categ
         {pairing ? (
           <>
             <h2 className="mb-6 text-[32px]">A partner for {firstName(pairing.players[0].name)}</h2>
-            <PlayerSearch key={pairing.id} label="Partner" value={second} onChoose={setSecond} allow={suits(pairing.players[0])} exclude={taken.filter((id) => !solos.some((s) => s.players[0].id === id && s.id !== pairing.id))} />
+            <PlayerSearch key={pairing.id} label="Partner" value={second} onChoose={setSecond} exclude={taken.filter((id) => !solos.some((s) => s.players[0].id === id && s.id !== pairing.id))} />
             <div className="mt-7 grid gap-2">
               {second && <Act key={second.id} className="btn btn-main w-full" action={async () => { const r = await pairEntry(pairing.id, second.id); if (r.ok) { setPairing(null); reset(); } return r; }}>Pair {firstName(pairing.players[0].name)} and {firstName(second.name)}</Act>}
               <button type="button" onClick={() => { setPairing(null); reset(); }} className="btn btn-quiet">Cancel</button>
@@ -82,8 +80,8 @@ export default function EntryDesk({ category, entries, rules, canDraw }: { categ
         ) : (
           <>
             <h2 className="mb-6 text-[32px]">Add a {unit}</h2>
-            <PlayerSearch label={doubles ? 'First player' : 'Player'} value={first} onChoose={setFirst} allow={suits(second)} exclude={taken} />
-            {doubles && first && <div className="mt-6"><PlayerSearch label="Partner" value={second} onChoose={setSecond} allow={suits(first)} exclude={[...taken, first.id]} /></div>}
+            <PlayerSearch label={doubles ? 'First player' : 'Player'} value={first} onChoose={setFirst} exclude={taken} />
+            {doubles && first && <div className="mt-6"><PlayerSearch label="Partner" value={second} onChoose={setSecond} exclude={[...taken, first.id]} /></div>}
             {first && (
               <div className="mt-7">
                 <Act key={`${first.id}-${second?.id}`} className={`btn w-full ${doubles && !second ? 'btn-quiet' : 'btn-main'}`} action={async () => { const r = await addEntry(category.id, first.id, doubles ? (second?.id ?? null) : null); if (r.ok) reset(); return r; }}>

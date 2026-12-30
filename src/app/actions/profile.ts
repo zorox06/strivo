@@ -11,7 +11,6 @@ import { START_DEVIATION, START_RATING } from '@/lib/rating/engine';
 export interface ProfileForm {
   name: string;
   username: string;
-  gender?: string;
   level: string;
   bio?: string;
   phone: string;
@@ -45,7 +44,6 @@ export async function createProfile(form: ProfileForm) {
   return run(async () => {
     const user = await currentUser();
     if (!user) throw new Problem('Sign in to do that.');
-    if (form.gender !== 'boys' && form.gender !== 'girls') throw new Problem('Choose which draws you enter.');
     const { fields, contact } = check(form);
     if (await one(db().from('profiles').select('id').eq('clerk_id', user.id).maybeSingle())) return;
 
@@ -53,7 +51,7 @@ export async function createProfile(form: ProfileForm) {
     const owner = process.env.OWNER_EMAIL?.trim().toLowerCase();
     const isOwner = !!owner && user.emailAddresses.some((e) => e.verification?.status === 'verified' && e.emailAddress.toLowerCase() === owner);
     const { data, error } = await db().from('profiles').insert({
-      ...fields, gender: form.gender, clerk_id: user.id, is_admin: isOwner,
+      ...fields, clerk_id: user.id, is_admin: isOwner,
       rating: START_RATING, peak_rating: START_RATING, rating_deviation: START_DEVIATION,
     }).select('id').single();
     nameTaken(error);

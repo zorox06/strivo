@@ -18,7 +18,7 @@ export default function ProfileFields({ initial, isNew }: { initial: ProfileValu
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const text = (key: string) => String(data.get(key) ?? '');
-    const form = { name: text('name'), username: text('username'), gender: text('gender'), level: text('level'), bio: text('bio'), phone, showPhone: data.has('showPhone') };
+    const form = { name: text('name'), username: text('username'), level: text('level'), bio: text('bio'), phone, showPhone: data.has('showPhone') };
     setError('');
     start(async () => {
       const result = await (isNew ? createProfile(form) : updateProfile(form));
@@ -34,16 +34,7 @@ export default function ProfileFields({ initial, isNew }: { initial: ProfileValu
         <label className="field">Full name<input name="name" defaultValue={initial.name} autoComplete="name" required maxLength={60} /></label>
         <label className="field">Username<input name="username" defaultValue={initial.username} autoComplete="off" autoCapitalize="none" spellCheck={false} required minLength={3} maxLength={20} pattern="[A-Za-z0-9_]{3,20}" title="3 to 20 letters, numbers or underscores" /></label>
       </div>
-      {isNew ? (
-        <fieldset className="mt-7">
-          <legend className="font-medium">Which draws do you enter?</legend>
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:max-w-[310px]">
-            {[['boys', 'Boys'], ['girls', 'Girls']].map(([value, label]) => (
-              <label key={value} className="choice"><input type="radio" name="gender" value={value} required className="sr-only" />{label}</label>
-            ))}
-          </div>
-        </fieldset>
-      ) : (
+      {!isNew && (
         <label className="field mt-5">About you<input name="bio" defaultValue={initial.bio} maxLength={160} placeholder="Net player. Late to every warm-up." /></label>
       )}
       <fieldset className="mt-7">

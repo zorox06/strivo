@@ -17,7 +17,7 @@ const ENTRY_COLUMNS = 'id, category_id, player1_id, player2_id';
 const MATCH_COLUMNS =
   'id, category_id, stage, group_name, round, round_name, slot, entry_a_id, entry_b_id, next_match_id, rules, set_scores, rally_log, winner_id, court, status, completed_at';
 const TOURNAMENT_COLUMNS = 'id, name, date, status, rules, courts, created_by';
-const CATEGORY_COLUMNS = 'id, tournament_id, name, type, gender, format, status, rounds_planned, position';
+const CATEGORY_COLUMNS = 'id, tournament_id, name, type, format, status, rounds_planned, position';
 
 /** `.in()` filters travel in the address, so long lists go in batches. */
 async function byIds<T>(table: string, columns: string, column: string, ids: (string | null | undefined)[]): Promise<T[]> {

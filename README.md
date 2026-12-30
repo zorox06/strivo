@@ -4,7 +4,7 @@ Badminton tournaments, live scores and fair ratings. Next.js, Clerk, Supabase an
 
 ## Set up
 
-1. **Database.** In an empty Supabase project, open the SQL Editor, paste all of [`supabase/migrations/20261230_strivo.sql`](supabase/migrations/20261230_strivo.sql) and run it. This also creates the storage bucket for profile photos.
+1. **Database.** In an empty Supabase project, open the SQL Editor, paste all of [`supabase/migrations/20261230_strivo.sql`](supabase/migrations/20261230_strivo.sql) and run it. Then do the same with [`supabase/migrations/20261231_open_events.sql`](supabase/migrations/20261231_open_events.sql). The first also creates the storage bucket for profile photos.
 2. **Sign-in.** Create an application in [Clerk](https://dashboard.clerk.com) and turn on email sign-in.
 3. **Keys.** Copy `.env.example` to `.env.local` and fill it in. Set the same variables in Vercel. A build stops if a required one is missing.
 4. **Owner.** Sign up with the address in `OWNER_EMAIL`. That account can start tournaments and give others access.
