@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Backdrop from './Backdrop';
 import Brand from './Brand';
 import { preview } from '@/lib/rating/engine';
+import { DESCRIPTION, SITE } from '@/lib/site';
 import { signed } from '@/lib/text';
 
 const wrap = 'mx-auto w-full max-w-[1440px] px-6 md:px-14';
@@ -18,9 +19,28 @@ function Fact({ title: heading, children }: { title: string; children: React.Rea
   return <div className="rule pt-3"><h3 className="text-base font-semibold leading-normal tracking-normal">{heading}</h3><p className="soft">{children}</p></div>;
 }
 
+const QUESTIONS: [string, string][] = [
+  ['What is Strivo?', 'A web app for badminton tournaments. It takes entries, makes the draw, sends matches to courts, keeps live scores, and gives every player a rating.'],
+  ['Which formats does it run?', 'Knockout, groups followed by a knockout, and Swiss, for singles and doubles. You choose the points, the number of sets and the cap.'],
+  ['How do you score a badminton match on a phone?', 'Tap the side that won the rally. Strivo follows deuce, the cap and the deciding set, and everyone watching sees each point.'],
+  ['Do I need a doubles partner?', 'No. Enter alone, and the organiser can pair everyone who’s waiting, strongest with newest.'],
+  ['Do I need to download anything?', 'No. Strivo runs in the browser on iPhone, Android and computers. You can add it to your home screen, and it opens like an app.'],
+  ['Who can start a tournament?', 'For now, only the Strivo organiser. Anyone can join, make a profile and enter. The organiser can also invite helpers to run the day.'],
+];
+
+const ABOUT = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'Organization', '@id': `${SITE}/#organization`, name: 'Strivo', url: SITE, logo: `${SITE}/strivo-icon-512.png` },
+    { '@type': 'WebSite', '@id': `${SITE}/#website`, name: 'Strivo', url: SITE, inLanguage: 'en-IN', publisher: { '@id': `${SITE}/#organization` } },
+    { '@type': 'WebApplication', name: 'Strivo', url: SITE, description: DESCRIPTION, applicationCategory: 'SportsApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript', publisher: { '@id': `${SITE}/#organization` } },
+  ],
+});
+
 export default function Landing() {
   return (
     <div className="tone-dark overflow-x-clip">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ABOUT }} />
       <section className="relative isolate flex min-h-[min(100svh,900px)] flex-col">
         <Backdrop wide="hero" tall="hero-tall" position="70% 50%" tallPosition="50% 0%">
           <div className="absolute inset-0 bg-gradient-to-t from-night via-night/40 to-transparent md:hidden" />
@@ -104,6 +124,13 @@ export default function Landing() {
           <h2 className="text-[clamp(40px,5vw,72px)]">Two players.<br />One rating.</h2>
           <p className="soft max-w-[460px] text-[19px]">A pair is worth the average of its two players. Win together and you both climb. A newer partner climbs a little faster.</p>
           <p className="max-w-[460px] text-[19px] font-medium">No partner? Enter alone. Strivo pairs the strongest with the newest, so every match stays close.</p>
+        </div>
+      </section>
+
+      <section className="tone-light rule">
+        <div className={`${wrap} grid gap-10 py-20 md:py-28 lg:grid-cols-[4fr_7fr] lg:gap-20`}>
+          <h2 className="text-[clamp(40px,5vw,72px)]">Before you<br />step on court.</h2>
+          <dl>{QUESTIONS.map(([q, a]) => <div key={q} className="rule py-6"><dt className="text-[22px] font-medium tracking-[-.02em]">{q}</dt><dd className="soft mt-2 max-w-[620px] text-[17px]">{a}</dd></div>)}</dl>
         </div>
       </section>
 

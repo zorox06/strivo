@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Brand from '@/components/Brand';
 
-export const metadata = { title: 'Privacy', description: 'What Strivo keeps about you, who can see it, and how to have it removed.' };
+export const metadata = { title: 'Privacy', description: 'What Strivo keeps about you, who can see it, and how to have it removed.', alternates: { canonical: '/privacy' } };
 
 const EMAIL = 'akshaysekhar.dev@gmail.com';
 

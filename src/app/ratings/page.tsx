@@ -6,7 +6,11 @@ import { INACTIVE_DAYS, MAX_CHANGE, RANKED_AFTER } from '@/lib/rating/engine';
 import { count } from '@/lib/text';
 import { getViewer } from '@/lib/viewer';
 
-export const metadata = { title: 'How ratings work' };
+export const metadata = {
+  title: 'How badminton ratings work',
+  description: 'How Strivo rates badminton players: who you play, the scoreline, doubles, and why a new rating moves faster. Try the calculator.',
+  alternates: { canonical: '/ratings' },
+};
 
 const RULES: [string, string][] = [
   ['Who you play', 'Before each match, Strivo works out your chance of winning from both ratings. An unlikely win pays most. A win everyone expected pays little.'],

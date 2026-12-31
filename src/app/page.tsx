@@ -12,6 +12,8 @@ import { capital, dayMonth, entryName, entryShort, inEntry, percent, roundSingle
 import { getAccess, getViewer } from '@/lib/viewer';
 import type { Player } from '@/lib/types';
 
+export const metadata = { alternates: { canonical: '/' } };
+
 const rated = (p: Player): RatedPlayer => ({ id: p.id, rating: p.rating, deviation: p.rating_deviation, lastPlayedAt: p.last_played_at });
 
 function odds({ match }: FullMatch, player: Player) {

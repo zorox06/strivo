@@ -3,19 +3,19 @@ import localFont from 'next/font/local';
 import { ClerkProvider } from '@clerk/nextjs';
 import InstallPrompt from '@/components/InstallPrompt';
 import { CATCH_INSTALL } from '@/lib/install';
+import { DESCRIPTION, SITE, TITLE } from '@/lib/site';
 import './globals.css';
 
 const hanken = localFont({ src: './hanken.woff2', variable: '--font-hanken', weight: '100 900', display: 'swap' });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://strivo.win'),
-  title: { default: 'Strivo. Make every rally count.', template: '%s | Strivo' },
+  metadataBase: new URL(SITE),
+  title: { default: TITLE, template: '%s | Strivo' },
   applicationName: 'Strivo',
   openGraph: { siteName: 'Strivo', type: 'website', locale: 'en_IN' },
   twitter: { card: 'summary_large_image' },
-  description: 'Strivo runs your badminton tournament, and gives every player a rating that moves with each match.',
+  description: DESCRIPTION,
   manifest: '/manifest.json',
-  icons: { apple: '/strivo-icon-192.png' },
   appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'Strivo' },
 };
 
