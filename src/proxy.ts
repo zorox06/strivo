@@ -1,7 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 
 // Everything else needs an account. Pages and actions check again on the server.
-const isPublic = createRouteMatcher(['/', '/ratings', '/sign-in(.*)', '/sign-up(.*)']);
+const isPublic = createRouteMatcher(['/', '/ratings', '/privacy', '/sign-in(.*)', '/sign-up(.*)']);
 
 export default clerkMiddleware(async (auth, request) => {
   if (!isPublic(request)) await auth.protect();

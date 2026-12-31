@@ -114,7 +114,7 @@ export default function Landing() {
           <Link href="/sign-up" className="btn btn-main">Join Strivo</Link>
         </div>
       </section>
-      <footer className="rule"><div className={`${wrap} flex min-h-28 flex-wrap items-center justify-between gap-6`}><Brand /><nav aria-label="Footer" className="soft flex gap-8"><Link href="/ratings" className="leading-[2.75]">Ratings</Link><Link href="/sign-in" className="leading-[2.75]">Sign in</Link></nav></div></footer>
+      <footer className="rule"><div className={`${wrap} flex min-h-28 flex-wrap items-center justify-between gap-6`}><Brand /><nav aria-label="Footer" className="soft flex gap-8"><Link href="/ratings" className="leading-[2.75]">Ratings</Link><Link href="/privacy" className="leading-[2.75]">Privacy</Link><Link href="/sign-in" className="leading-[2.75]">Sign in</Link></nav></div></footer>
     </div>
   );
 }
