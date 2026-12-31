@@ -21,6 +21,8 @@ export default function config(phase: string): NextConfig {
     },
     async redirects() {
       return [
+        // Sign-in only works on the real domain, so the old address forwards there.
+        { source: '/:path*', has: [{ type: 'host', value: 'striv0.vercel.app' }], destination: 'https://strivo.win/:path*', permanent: false },
         { source: '/leaderboard', destination: '/rankings', permanent: true },
         { source: '/login', destination: '/sign-in', permanent: true },
         { source: '/profile/:username((?!edit$).+)', destination: '/players/:username', permanent: true },

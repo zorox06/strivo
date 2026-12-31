@@ -8,6 +8,7 @@ import './globals.css';
 const hanken = localFont({ src: './hanken.woff2', variable: '--font-hanken', weight: '100 900', display: 'swap' });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://strivo.win'),
   title: { default: 'Strivo. Make every rally count.', template: '%s | Strivo' },
   applicationName: 'Strivo',
   description: 'Strivo runs your badminton tournament, and gives every player a rating that moves with each match.',
