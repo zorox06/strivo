@@ -112,7 +112,7 @@ export default function Landing() {
           <h2 className={`${title} md:text-right`}>Many begin.<br />One is left.</h2>
           <div className={facts}>
             <Fact title="Knockout">Seeds are placed so the strongest meet last. Top seeds get the byes.</Fact>
-            <Fact title="Groups, then knockout">Balanced by rating. Everyone plays everyone, and the top two go through.</Fact>
+            <Fact title="Groups, then knockout">Balanced by rating. Everyone plays everyone, and the best of each group go through.</Fact>
             <Fact title="Swiss">You meet players on your own score, and never the same one twice.</Fact>
           </div>
         </div>

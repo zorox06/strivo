@@ -7,6 +7,7 @@ import { getTournament } from '@/lib/data';
 import { getAccess, PLAYER_COLUMNS } from '@/lib/viewer';
 import { autoPairSolos } from '@/lib/draws/autopair';
 import { planDraw, planNext, type DrawPlan } from '@/lib/draws/plan';
+import { BEST_OF_THREE, isBoard, ONE_SET, placesOf, type KnockoutStyle } from '@/lib/board';
 import { entryName } from '@/lib/text';
 import type { Category, Format, Player } from '@/lib/types';
 import type { MatchRules } from '@/lib/match/rules';
@@ -33,7 +34,7 @@ function checkRules(input: MatchRules): MatchRules {
 const CATEGORIES: Record<string, Pick<Category, 'type'>> = { Singles: { type: 'singles' }, Doubles: { type: 'doubles' } };
 const FORMATS: Format[] = ['knockout', 'groups_knockout', 'swiss'];
 
-export async function createTournament(input: { name: string; date: string; courts: number; rules: MatchRules; categories: { name: string; format: Format }[] }) {
+export async function createTournament(input: { name: string; date: string; courts: number; rules: MatchRules; categories: { name: string; format: Format; groups: number | null; qualifiers: number; third: boolean; size: number | null }[] }) {
   return run(async () => {
     const player = await me();
     if (!player.is_admin) throw new Problem('Only the Strivo owner can start a tournament.');
@@ -44,9 +45,16 @@ export async function createTournament(input: { name: string; date: string; cour
     const rules = checkRules(input.rules);
     const chosen = input.categories.filter((c) => CATEGORIES[c.name] && FORMATS.includes(c.format));
     if (!chosen.length) throw new Problem('Choose at least one category.');
+    const shapes = chosen.map((c) => ({
+      group_count: c.format === 'groups_knockout' && c.groups ? whole(c.groups, 2, 8, 'Choose between two and eight groups.') : null,
+      qualifiers: c.format === 'groups_knockout' ? whole(c.qualifiers, 1, 4, 'Between one and four go through from each group.') : 2,
+      third_place: c.format !== 'swiss' && !!c.third,
+      // Named places need two groups and the top four going through.
+      group_size: c.format === 'groups_knockout' && Number(c.groups) === 2 && Number(c.qualifiers) === 4 && c.size ? whole(c.size, 4, 8, 'A group has between four and eight teams.') : null,
+    }));
     const created = await one<{ id: string }>(db().from('tournaments').insert({ name, date: input.date, courts, rules, created_by: player.id }).select('id').single());
     try {
-      await rows(db().from('categories').insert(chosen.map((c, position) => ({ tournament_id: created!.id, name: c.name, format: c.format, position, ...CATEGORIES[c.name] }))));
+      await rows(db().from('categories').insert(chosen.map((c, position) => ({ tournament_id: created!.id, name: c.name, format: c.format, position, ...shapes[position], ...CATEGORIES[c.name] }))));
     } catch (error) {
       await db().from('tournaments').delete().eq('id', created!.id);
       throw error;
@@ -69,7 +77,7 @@ export async function deleteTournament(tournamentId: string) {
 }
 
 async function openCategory(categoryId: string) {
-  const category = await one<Category>(db().from('categories').select('id, tournament_id, name, type, format, status, rounds_planned, position').eq('id', categoryId).maybeSingle());
+  const category = await one<Category>(db().from('categories').select('id, tournament_id, name, type, format, status, rounds_planned, group_count, qualifiers, third_place, group_size, position').eq('id', categoryId).maybeSingle());
   if (!category) throw new Problem('That category is gone.');
   if (category.status !== 'draft') throw new Problem('The draw is out, so entries are closed.');
   const drawn = await rows(db().from('matches').select('id').eq('category_id', categoryId).limit(1));
@@ -85,6 +93,7 @@ export async function addEntry(categoryId: string, playerId: string, partnerId: 
     const player = await me();
     const category = await openCategory(categoryId);
     const access = await getAccess(category.tournament_id);
+    if (category.group_size) throw new Problem('The organiser puts the teams in for this one.');
     if (!access && playerId !== player.id) throw new Problem('You can only enter yourself.');
     if (partnerId && category.type === 'singles') throw new Problem('Singles is one player a side.');
     if (partnerId === playerId) throw new Problem('A pair needs two different players.');
@@ -158,8 +167,33 @@ export async function pairEveryone(categoryId: string) {
   });
 }
 
+/** Puts a team in a place, such as A1, replacing whoever was there. */
+export async function setTeam(categoryId: string, place: string, playerIds: string[]) {
+  return run(async () => {
+    const category = await openCategory(categoryId);
+    const player = await mustManage(category.tournament_id, 'entries');
+    if (!isBoard(category) || !placesOf(category).includes(place)) throw new Problem('That place isn’t in this tournament.');
+    const ids = [...new Set(playerIds)];
+    if (ids.length < 1 || ids.length > (category.type === 'doubles' ? 2 : 1)) throw new Problem(category.type === 'doubles' ? 'A team is two players.' : 'Choose one player.');
+    const players = await getPlayers(ids);
+    if (players.length !== ids.length) throw new Problem('That player wasn’t found.');
+    const { entries } = (await getTournament(category.tournament_id))!;
+    const own = entries.filter((e) => e.categoryId === categoryId);
+    for (const e of own) {
+      const twice = e.place !== place && e.players.find((p) => ids.includes(p.id));
+      if (twice) throw new Problem(`${twice.name} is already in ${e.place ?? 'another team'}.`);
+    }
+    const old = own.find((e) => e.place === place);
+    const team = { player1_id: ids[0], player2_id: ids[1] ?? null };
+    if (old) await rows(db().from('entries').update(team).eq('id', old.id));
+    else await rows(db().from('entries').insert({ category_id: categoryId, place, ...team }));
+    await log(category.tournament_id, player.id, 'team_set', { names: ids.map((id) => players.find((p) => p.id === id)!.name).join(' and '), place });
+    revalidatePath('/', 'layout');
+  });
+}
+
 /** Publishes the first draw, or the next stage once the current one is finished. */
-export async function publishDraw(categoryId: string) {
+export async function publishDraw(categoryId: string, style?: KnockoutStyle) {
   return run(async () => {
     const row = await one<{ tournament_id: string }>(db().from('categories').select('tournament_id').eq('id', categoryId).maybeSingle());
     if (!row) throw new Problem('That category is gone.');
@@ -168,12 +202,17 @@ export async function publishDraw(categoryId: string) {
     const category = categories.find((c) => c.id === categoryId)!;
     const entries = all.filter((e) => e.categoryId === categoryId);
     const matches = every.filter((m) => m.categoryId === categoryId);
-    const contenders = entries.map((e) => ({ id: e.id, name: entryName(e), rating: e.rating }));
+    const contenders = entries.map((e) => ({ id: e.id, name: entryName(e), rating: e.rating, place: e.place }));
+    const board = isBoard(category);
     const started = matches.some((m) => m.status === 'completed' || m.status === 'in_progress');
     let plan: DrawPlan | null;
     if (started) {
       plan = planNext(category, contenders, matches, tournament.rules, () => crypto.randomUUID());
       if (!plan) throw new Problem('Finish every match in this round first.');
+      if (board) {
+        if (style !== 'all' && style !== 'final') throw new Problem('Choose how the knockout is played.');
+        plan.rows = plan.rows.map((r) => ({ ...r, rules: style === 'all' || r.round_name === 'Final' ? BEST_OF_THREE : ONE_SET }));
+      }
     } else {
       const solo = entries.find((e) => e.solo);
       if (solo) throw new Problem(`${solo.players[0].name} still needs a partner.`);
@@ -200,6 +239,20 @@ export async function clearDraw(categoryId: string) {
     await rows(db().from('matches').delete().eq('category_id', categoryId));
     await rows(db().from('categories').update({ status: 'draft', rounds_planned: null }).eq('id', categoryId));
     await log(category.tournament_id, player.id, 'draw_cleared', { category: category.name });
+    revalidatePath('/', 'layout');
+  });
+}
+
+/** Takes the knockout back so a group score can be corrected. Only before a knockout match is saved. */
+export async function clearKnockout(categoryId: string) {
+  return run(async () => {
+    const category = await one<{ tournament_id: string; name: string; format: Format }>(db().from('categories').select('tournament_id, name, format').eq('id', categoryId).maybeSingle());
+    if (!category || category.format !== 'groups_knockout') throw new Problem('There’s no knockout to take back.');
+    const player = await mustManage(category.tournament_id, 'full');
+    const started = await rows(db().from('matches').select('id').eq('category_id', categoryId).eq('stage', 'knockout').in('status', ['in_progress', 'completed']).limit(1));
+    if (started.length) throw new Problem('A knockout match has already been played, so the knockout stays.');
+    await rows(db().from('matches').delete().eq('category_id', categoryId).eq('stage', 'knockout'));
+    await log(category.tournament_id, player.id, 'knockout_cleared', { category: category.name });
     revalidatePath('/', 'layout');
   });
 }

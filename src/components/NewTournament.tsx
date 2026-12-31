@@ -3,12 +3,14 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { createTournament } from '@/app/actions/tournament';
-import { count } from '@/lib/text';
+import { capital, count } from '@/lib/text';
 import type { Format } from '@/lib/types';
 import type { MatchRules } from '@/lib/match/rules';
 
 const FORMATS: [Format, string][] = [['knockout', 'Knockout'], ['groups_knockout', 'Groups, then knockout'], ['swiss', 'Swiss']];
 const NAMES = ['Singles', 'Doubles'];
+interface Shape { groups: number | null; qualifiers: number; third: boolean; size: number | null }
+const PLAIN: Shape = { groups: null, qualifiers: 2, third: false, size: null };
 
 function Word({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
   return <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="word">{options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}</select>;
@@ -19,6 +21,7 @@ export default function NewTournament({ today }: { today: string }) {
   const router = useRouter();
   const [rules, setRules] = useState<MatchRules>({ sets: 3, points_per_set: 21, win_by_2: true, point_cap: 30, deciding_set_points: null });
   const [formats, setFormats] = useState<Record<string, Format | null>>({ Singles: 'knockout' });
+  const [shapes, setShapes] = useState<Record<string, Shape>>({});
   const [error, setError] = useState('');
   const [busy, start] = useTransition();
   const set = (patch: Partial<MatchRules>) => setRules((r) => {
@@ -37,7 +40,7 @@ export default function NewTournament({ today }: { today: string }) {
     start(async () => {
       const result = await createTournament({
         name: String(data.get('name')), date: String(data.get('date')), courts: Number(data.get('courts')), rules,
-        categories: NAMES.filter((n) => formats[n]).map((name) => ({ name, format: formats[name]! })),
+        categories: NAMES.filter((n) => formats[n]).map((name) => ({ name, format: formats[name]!, ...(shapes[name] ?? PLAIN) })),
       });
       if (result.ok) router.push(`/manage/${result.id}`);
       else setError(result.error);
@@ -65,6 +68,8 @@ export default function NewTournament({ today }: { today: string }) {
         <legend className="mb-9 text-[clamp(38px,5vw,72px)] font-medium leading-none tracking-[-.04em]">What are you hosting?</legend>
         {NAMES.map((name) => {
           const format = formats[name];
+          const shape = shapes[name] ?? PLAIN;
+          const reshape = (patch: Partial<Shape>) => setShapes((s) => ({ ...s, [name]: { ...shape, ...patch } }));
           return (
             <div key={name} className="rule grid min-h-[84px] grid-cols-[1fr_auto] items-center gap-x-5 gap-y-3 py-4 md:grid-cols-[280px_1fr_auto]">
               <span className={`text-[26px] tracking-[-.03em] ${format ? 'font-medium' : 'soft'}`}>{name}</span>
@@ -72,6 +77,18 @@ export default function NewTournament({ today }: { today: string }) {
                 {format && <span role="group" aria-label={`${name} format`} className="seg max-md:w-full max-md:[&>*]:px-2.5 max-md:[&>*]:text-[14px]">{FORMATS.map(([key, label]) => <button key={key} type="button" aria-pressed={format === key} onClick={() => setFormats((f) => ({ ...f, [name]: key }))}>{label}</button>)}</span>}
               </span>
               <label className="relative flex min-h-11 items-center"><input type="checkbox" aria-label={`Host ${name.toLowerCase()}`} checked={!!format} onChange={(e) => setFormats((f) => ({ ...f, [name]: e.target.checked ? 'knockout' : null }))} className="sr-only" /><span className="switch" /></label>
+              {format && format !== 'swiss' && (
+                <p className="order-4 col-span-full pb-3 text-[clamp(20px,2.2vw,28px)] font-medium leading-[1.6] tracking-[-.03em] text-[#6E7974] md:col-start-2 [&_.word]:border-b-2">
+                  {format === 'groups_knockout' && <>
+                    <Word label={`${name} groups`} value={String(shape.groups ?? 0)} options={[['0', 'As many groups as fit'], ...[2, 3, 4, 5, 6, 7, 8].map((n) => [String(n), `${capital(count(n))} groups`] as [string, string])]} onChange={(v) => reshape({ groups: Number(v) || null })} />.{' '}
+                    <Word label={`${name} places in the knockout`} value={String(shape.qualifiers)} options={[['1', 'The winner'], ['2', 'The top two'], ['3', 'The top three'], ['4', 'The top four']]} onChange={(v) => reshape({ qualifiers: Number(v) })} /> of each {shape.qualifiers === 1 ? 'goes' : 'go'} through.{' '}
+                  </>}
+                  <Word label={`${name} third place`} value={shape.third ? '1' : '0'} options={[['0', 'No match'], ['1', 'A match']]} onChange={(v) => reshape({ third: v === '1' })} /> for third place.
+                  {format === 'groups_knockout' && shape.groups === 2 && shape.qualifiers === 4 && <>{' '}
+                    <Word label={`${name} teams`} value={String(shape.size ?? 0)} options={[['0', 'Players enter themselves'], ...[4, 5, 6, 7, 8].map((n) => [String(n), `I’ll put the teams in, A1 to B${n}`] as [string, string])]} onChange={(v) => reshape({ size: Number(v) || null })} />.
+                  </>}
+                </p>
+              )}
             </div>
           );
         })}

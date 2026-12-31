@@ -12,6 +12,7 @@
   --color-well: #E3E2DB;
   --color-trace: #2F9C78;
   --color-out: #A3321F;
+  --color-green: #1B7657;
   --font-sans: var(--font-hanken), 'Helvetica Neue', Arial, sans-serif;
   --ease-swift: cubic-bezier(.2, .8, .2, 1);
 }

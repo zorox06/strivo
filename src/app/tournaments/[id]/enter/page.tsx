@@ -15,7 +15,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (!bundle) notFound();
   const wanted = (await searchParams).c;
   const open = bundle.categories.filter((c) =>
-    c.status === 'draft' && !bundle.entries.some((e) => e.categoryId === c.id && inEntry(e, player)));
+    c.status === 'draft' && !c.group_size && !bundle.entries.some((e) => e.categoryId === c.id && inEntry(e, player)));
   return (
     <SplitPage wide image="feather" title={bundle.tournament.name}>
       <div className="w-full max-w-[580px]">

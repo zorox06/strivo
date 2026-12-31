@@ -5,9 +5,11 @@ import { Pair } from '@/components/Avatar';
 import Draw from '@/components/Draw';
 import Refresh from '@/components/Refresh';
 import Shell from '@/components/Shell';
+import TournamentView from '@/components/TournamentView';
 import { removeEntry } from '@/app/actions/tournament';
+import { isBoard } from '@/lib/board';
 import { getTournament } from '@/lib/data';
-import { capital, entryName, inEntry, longDate, plural, rulesLine } from '@/lib/text';
+import { capital, entryName, formatLine, inEntry, longDate, plural, rulesLine } from '@/lib/text';
 import { getAccess, requirePlayer } from '@/lib/viewer';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -26,8 +28,24 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const matches = bundle.matches.filter((m) => m.categoryId === category?.id);
   const mine = entries.find((e) => inEntry(e, player));
   const access = await getAccess(id);
-  const final = category?.status === 'completed' ? matches.filter((m) => m.stage === 'knockout').sort((a, b) => b.round - a.round)[0] : null;
+  const final = category?.status === 'completed' ? matches.find((m) => m.roundName === 'Final') : null;
+  const third = category?.status === 'completed' ? matches.find((m) => m.roundName === 'Third place') : null;
+  const bronze = third ? (third.winnerId === third.a?.id ? third.a : third.b) : null;
   const champion = final ? (final.winnerId === final.a?.id ? final.a : final.b) : null;
+  if (category && isBoard(category)) {
+    return (
+      <Shell tone="dark" active="tournaments" player={player}>
+        {tournament.status !== 'completed' && <Refresh every={tournament.status === 'in_progress' ? 5000 : 20000} />}
+        <div className="mx-auto max-w-[1560px] px-6 pb-20 md:px-10 md:pt-4">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 lg:mb-10">
+            <div><h1 className="text-[clamp(40px,6vw,84px)] !font-semibold !leading-[.92] !tracking-[-.055em]">{tournament.name}</h1><p className="soft mt-2">{longDate(tournament.date)}</p></div>
+            {access && <Link href={`/manage/${id}`} className="btn btn-main btn-small">Manage</Link>}
+          </div>
+          <TournamentView category={category} entries={entries} matches={matches} me={player.id} />
+        </div>
+      </Shell>
+    );
+  }
   return (
     <Shell tone="dark" active="tournaments" player={player}>
       {tournament.status === 'in_progress' && <Refresh every={5000} />}
@@ -42,7 +60,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <nav aria-label="Categories" className="seg mt-9">
           {categories.map((c) => <Link key={c.id} href={`/tournaments/${id}?c=${c.id}`} scroll={false} {...(c.id === category?.id ? { 'aria-current': 'true' as const } : {})}>{c.name}</Link>)}
         </nav>
-        {champion && <p className="mt-12 text-[clamp(32px,4.4vw,60px)] font-medium leading-tight tracking-[-.04em]">{entryName(champion)} {champion.players.length > 1 ? 'are' : 'is'} the champion{champion.players.length > 1 ? 's' : ''}.</p>}
+        {champion && <p className="mt-12 text-[clamp(32px,4.4vw,60px)] font-medium leading-tight tracking-[-.04em]">{entryName(champion)} {champion.players.length > 1 ? 'are' : 'is'} the champion{champion.players.length > 1 ? 's' : ''}.{bronze && <span className="soft mt-3 block text-[20px] font-normal tracking-normal">{entryName(bronze)} {bronze.players.length > 1 ? 'finish' : 'finishes'} third.</span>}</p>}
         <div className="mt-12">
           {category && matches.length > 0 ? <Draw category={category} matches={matches} entries={entries} me={player} /> : category && (
             <div className="grid gap-14 lg:grid-cols-[7fr_5fr]">
@@ -58,7 +76,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 {mine ? (
                   <><p className="text-[22px] font-medium tracking-[-.02em]">You’re in{mine.solo ? '. We’ll find you a partner.' : '.'}</p><p className="soft mb-6 mt-2">The draw shows up here once the organiser publishes it.</p><Act action={removeEntry.bind(null, mine.id)} confirm={`Withdraw from ${category.name.toLowerCase()}?`} className="btn btn-quiet">Withdraw</Act></>
                 ) : (
-                  <><p className="text-[22px] font-medium tracking-[-.02em]">Entries are open.</p><p className="soft mb-6 mt-2">They close when the draw comes out.</p><Link href={`/tournaments/${id}/enter?c=${category.id}`} className="btn btn-main">Enter {category.name.toLowerCase()}</Link></>
+                  <><p className="text-[22px] font-medium tracking-[-.02em]">Entries are open.</p><p className="soft mb-6 mt-2">{formatLine(category)} Entries close when the draw comes out.</p><Link href={`/tournaments/${id}/enter?c=${category.id}`} className="btn btn-main">Enter {category.name.toLowerCase()}</Link></>
                 )}
               </aside>
             </div>

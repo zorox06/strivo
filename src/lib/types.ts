@@ -38,6 +38,13 @@ export interface Category {
   format: Format;
   status: 'draft' | 'in_progress' | 'completed';
   rounds_planned: number | null;
+  /** Null lets the number of entries decide. */
+  group_count: number | null;
+  /** How many go through from each group. */
+  qualifiers: number;
+  third_place: boolean;
+  /** Set when teams take named places, A1 to B5, instead of being drawn. */
+  group_size: number | null;
   position: number;
 }
 
@@ -47,6 +54,8 @@ export interface Entry {
   players: Player[];
   /** The side's worth: its player's rating, or the pair's average. */
   rating: number;
+  /** "A1" when the organiser gave this team a place. */
+  place: string | null;
   /** A doubles entry still waiting for a partner. */
   solo: boolean;
 }
@@ -78,6 +87,7 @@ export interface HistoryRow {
   rating_before: number;
   rating_after: number;
   delta: number;
+  deviation_before: number;
   expected: number;
   opponent_rating: number;
   margin: number;

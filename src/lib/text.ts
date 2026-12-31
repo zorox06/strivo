@@ -1,4 +1,4 @@
-import type { Entry, Match, Player } from './types';
+import type { Category, Entry, Match, Player } from './types';
 
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 export const count = (n: number) => WORDS[n] ?? String(n);
@@ -35,6 +35,7 @@ const ROUNDS: Record<string, [string, string]> = {
   Final: ['Final', 'final'],
   Semifinals: ['Semi-finals', 'semi-final'],
   Quarterfinals: ['Quarter-finals', 'quarter-final'],
+  'Third place': ['Third place', 'third-place match'],
 };
 export const roundTitle = (name: string) => ROUNDS[name]?.[0] ?? name;
 export const roundSingle = (name: string) => ROUNDS[name]?.[1] ?? name.replace(/^Round of/, 'round of').replace(/^Round/, 'round').replace(/^Group/, 'group');
@@ -49,3 +50,12 @@ export function rulesLine(rules: Match['rules']): string {
 }
 
 export const inEntry = (entry: Entry | null, player: Pick<Player, 'id'>) => !!entry?.players.some((p) => p.id === player.id);
+
+/** "Two groups. The top four from each go through. There’s a match for third place." */
+export function formatLine(c: Pick<Category, 'format' | 'group_count' | 'qualifiers' | 'third_place'>): string {
+  const third = c.third_place ? ' There’s a match for third place.' : '';
+  if (c.format === 'swiss') return 'Swiss. Everyone plays every round.';
+  if (c.format === 'knockout') return `Knockout.${third}`;
+  return `${c.group_count ? `${capital(count(c.group_count))} groups` : 'Groups'}, then knockout. ${throughLine(c.qualifiers)}${third}`;
+}
+export const throughLine = (n: number) => (n === 1 ? 'The winner of each group goes through.' : `The top ${count(n)} from each group go through.`);

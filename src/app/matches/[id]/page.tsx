@@ -8,6 +8,7 @@ import Refresh from '@/components/Refresh';
 import Shell from '@/components/Shell';
 import Trace from '@/components/Trace';
 import { reopenResult } from '@/app/actions/match';
+import { isBoard } from '@/lib/board';
 import { getHistory, getMatch, getMatchChanges } from '@/lib/data';
 import { capital, entryName, entryShort, inEntry, percent, roundSingle, scoreLine, signed } from '@/lib/text';
 import { getAccess, requirePlayer } from '@/lib/viewer';
@@ -47,7 +48,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <BigScore a={set.side_a} b={set.side_b} className="mt-8 text-[clamp(132px,25vw,380px)]" />
           <div className="mt-7 grid max-w-[900px] grid-cols-2 gap-4 text-[18px] font-medium md:text-[24px]"><p>{entryName(match.a)}</p><p>{entryName(match.b)}</p></div>
           {match.sets.length > 1 && <p className="figures soft mt-3 text-[18px]">{scoreLine({ sets: match.sets.slice(0, -1) })}</p>}
-          <div className="mt-auto flex flex-wrap gap-3 pt-16">{canScore && <Link href={`/matches/${id}/score`} className="btn btn-main">Keep score</Link>}<Link href={draw} className="btn btn-quiet">See the draw</Link></div>
+          <div className="mt-auto flex flex-wrap gap-3 pt-16">{canScore && <Link href={`/matches/${id}/score${isBoard(category) ? '?paper=1' : ''}`} className="btn btn-main">{isBoard(category) ? 'Put the score in' : 'Keep score'}</Link>}<Link href={draw} className="btn btn-quiet">See the draw</Link></div>
         </div>
       </Shell>
     );
@@ -60,10 +61,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const won = mine?.won ?? false;
   const mySide = inEntry(match.b, viewer) ? match.b : match.a;
   const final = match.roundName === 'Final' && match.stage === 'knockout';
+  const third = match.roundName === 'Third place';
   const headline = !mine
     ? `${entryShort(winner)} beat ${entryShort(loser)}.`
     : won
-      ? final ? 'Champion.' : match.stage === 'knockout' ? `Through to ${NEXT[match.roundName] ?? 'the next round'}.` : `You beat ${entryShort(loser)}.`
+      ? final ? 'Champion.' : third ? 'Third place.' : match.stage === 'knockout' ? `Through to ${NEXT[match.roundName] ?? 'the next round'}.` : `You beat ${entryShort(loser)}.`
       : final ? 'Runner-up.' : `${entryShort(winner)} took it.`;
   const history = mine ? await getHistory(viewer.id) : [];
   const until = history.slice(0, history.findIndex((h) => h.id === mine?.id) + 1).slice(-14);
@@ -89,7 +91,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               const c = changes.find((x) => x.player_id === p.id);
               return c && <Link key={p.id} href={`/players/${p.username}`} className="rule flex min-h-[66px] items-center gap-3"><Avatar player={p} size={38} /><span className="min-w-0 flex-1 truncate font-medium">{p.name}</span><span className="figures soft">{c.rating_before}</span><span aria-hidden="true" className="soft">to</span><span className="figures text-[20px] font-medium">{c.rating_after}</span><span className={`figures w-12 text-right font-medium ${c.won ? 'text-live' : 'soft'}`}>{signed(c.delta)}</span></Link>;
             })}
-            <div className="rule flex flex-wrap items-start gap-3 pt-6"><Link href={draw} className="btn btn-main">See the draw</Link>{canScore ? <Act action={reopenResult.bind(null, id)} confirm="Reopen this match? Every rating goes back to what it was before." then={`/matches/${id}/score`} className="btn btn-quiet">Fix the score</Act> : <Link href="/" className="btn btn-quiet">Done</Link>}</div>
+            <div className="rule flex flex-wrap items-start gap-3 pt-6"><Link href={draw} className="btn btn-main">See the draw</Link>{canScore && category.format !== 'swiss' ? <Link href={`/matches/${id}/score?paper=1`} className="btn btn-quiet">Fix the score</Link> : canScore ? <Act action={reopenResult.bind(null, id)} confirm="Reopen this match? Every rating goes back to what it was before." then={`/matches/${id}/score`} className="btn btn-quiet">Fix the score</Act> : <Link href="/" className="btn btn-quiet">Done</Link>}</div>
           </div>
         </div>
       </div>

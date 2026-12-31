@@ -2,22 +2,23 @@ import 'server-only';
 import { cache } from 'react';
 import { db, one, rows } from './db';
 import { PLAYER_COLUMNS } from './viewer';
+import { isBoard } from './board';
 import { isRanked } from './rating/engine';
 import type { Category, Entry, HistoryRow, Match, Player, Stage, Tournament } from './types';
 import type { MatchRules, SetScore } from './match/rules';
 
-interface EntryRow { id: string; category_id: string; player1_id: string; player2_id: string | null }
+interface EntryRow { id: string; category_id: string; player1_id: string; player2_id: string | null; place: string | null }
 interface MatchRow {
   id: string; category_id: string; stage: Stage; group_name: string | null; round: number; round_name: string; slot: number;
   entry_a_id: string | null; entry_b_id: string | null; next_match_id: string | null; rules: MatchRules; set_scores: SetScore[];
   rally_log: string; winner_id: string | null; court: string | null; status: Match['status']; completed_at: string | null;
 }
 
-const ENTRY_COLUMNS = 'id, category_id, player1_id, player2_id';
+const ENTRY_COLUMNS = 'id, category_id, player1_id, player2_id, place';
 const MATCH_COLUMNS =
   'id, category_id, stage, group_name, round, round_name, slot, entry_a_id, entry_b_id, next_match_id, rules, set_scores, rally_log, winner_id, court, status, completed_at';
 const TOURNAMENT_COLUMNS = 'id, name, date, status, rules, courts, created_by';
-const CATEGORY_COLUMNS = 'id, tournament_id, name, type, format, status, rounds_planned, position';
+const CATEGORY_COLUMNS = 'id, tournament_id, name, type, format, status, rounds_planned, group_count, qualifiers, third_place, group_size, position';
 
 /** `.in()` filters travel in the address, so long lists go in batches. */
 async function byIds<T>(table: string, columns: string, column: string, ids: (string | null | undefined)[]): Promise<T[]> {
@@ -42,6 +43,7 @@ async function buildEntries(entryRows: EntryRow[], categories: Pick<Category, 'i
       categoryId: e.category_id,
       players: side,
       rating: Math.round(side.reduce((sum, p) => sum + p.rating, 0) / side.length),
+      place: e.place,
       solo: doubles.has(e.category_id) && side.length < 2,
     }];
   });
@@ -107,6 +109,8 @@ export interface TournamentCard {
   live: number;
   /** Categories this player has entered. */
   entered: string[];
+  /** Teams and matches, for a tournament with named places. */
+  board: { category: Category; entries: Entry[]; matches: Match[] } | null;
 }
 
 export async function getTournaments(playerId: string): Promise<TournamentCard[]> {
@@ -116,6 +120,14 @@ export async function getTournaments(playerId: string): Promise<TournamentCard[]
     rows<{ category_id: string }>(db().from('matches').select('category_id').eq('status', 'in_progress')),
     myEntryRows(playerId),
   ]);
+  const placed = categories.filter(isBoard);
+  const [entryRows, matchRows] = placed.length ? await Promise.all([
+    byIds<EntryRow>('entries', ENTRY_COLUMNS, 'category_id', placed.map((c) => c.id)),
+    byIds<MatchRow>('matches', MATCH_COLUMNS, 'category_id', placed.map((c) => c.id)),
+  ]) : [[], []];
+  const entries = await buildEntries(entryRows, placed);
+  const entryMap = new Map(entries.map((e) => [e.id, e]));
+  const matches = matchRows.sort((x, y) => x.round - y.round || x.slot - y.slot).map((m) => buildMatch(m, entryMap));
   return tournaments.map((tournament) => {
     const own = categories.filter((c) => c.tournament_id === tournament.id).sort((x, y) => x.position - y.position);
     const ids = new Set(own.map((c) => c.id));
@@ -124,6 +136,7 @@ export async function getTournaments(playerId: string): Promise<TournamentCard[]
       categories: own,
       live: live.filter((m) => ids.has(m.category_id)).length,
       entered: mine.filter((e) => ids.has(e.category_id)).map((e) => e.category_id),
+      board: ((category) => category ? { category, entries: entries.filter((e) => e.categoryId === category.id), matches: matches.filter((m) => m.categoryId === category.id) } : null)(own.find(isBoard)),
     };
   });
 }
@@ -171,6 +184,10 @@ export async function getPlayer(username: string): Promise<Player | null> {
   if (!/^[a-z0-9_]{3,20}$/i.test(username)) return null;
   return one<Player>(db().from('profiles').select(PLAYER_COLUMNS).eq('username', username.toLowerCase()).maybeSingle());
 }
+
+/** Everyone with a finished profile, for picking teams. */
+export const getEveryone = () =>
+  rows<Player>(db().from('profiles').select(PLAYER_COLUMNS).order('name').limit(1000));
 
 export const getContact = (playerId: string) =>
   one<{ phone: string | null; show_phone: boolean }>(db().from('player_contacts').select('phone, show_phone').eq('player_id', playerId).maybeSingle());

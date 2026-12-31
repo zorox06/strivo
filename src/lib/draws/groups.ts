@@ -2,7 +2,7 @@
 -- Badminton Groups + Knockout Stage Engine
 -- Pure TypeScript module with ZERO UI or DB dependencies.
 -- Implements snake distribution (A, B, C, C, B, A...), round-robin group match generation,
--- group standings calculation, and top-2 cross-group knockout qualification.
+-- group standings calculation. Matches come in an order that rests players between matches.
 */
 
 import { KnockoutParticipant } from './knockout';
@@ -87,29 +87,26 @@ export function snakeDistribute(
 }
 
 /**
- * Generates all round-robin matches for each group.
+ * Every pairing in a group, as rounds in which nobody plays twice, so matches
+ * played in this order give everyone a rest.
  */
-export function generateGroupMatches(
-  groups: Record<string, KnockoutParticipant[]>
-): GroupMatch[] {
-  const matches: GroupMatch[] = [];
+export function groupRounds<T>(members: T[]): [T, T][][] {
+  const ring: (T | null)[] = members.length % 2 ? [...members, null] : [...members];
+  const half = ring.length / 2;
+  return Array.from({ length: ring.length - 1 }, () => {
+    const pairs = Array.from({ length: half }, (_, i) => [ring[i], ring[ring.length - 1 - i]]).filter((p): p is [T, T] => p[0] !== null && p[1] !== null);
+    ring.splice(1, 0, ring.pop()!);
+    // The stronger side is always listed first.
+    return pairs.map(([x, y]) => (members.indexOf(x) < members.indexOf(y) ? [x, y] : [y, x]) as [T, T]);
+  });
+}
 
-  for (const [groupName, members] of Object.entries(groups)) {
-    let matchIdx = 1;
-    for (let i = 0; i < members.length; i++) {
-      for (let j = i + 1; j < members.length; j++) {
-        matches.push({
-          id: `group-${groupName}-m${matchIdx++}`,
-          groupName,
-          round: 1,
-          entryA: members[i],
-          entryB: members[j],
-        });
-      }
-    }
-  }
-
-  return matches;
+/** Generates all round-robin matches for each group. `round` is the order of play. */
+export function generateGroupMatches(groups: Record<string, KnockoutParticipant[]>): GroupMatch[] {
+  return Object.entries(groups).flatMap(([groupName, members]) =>
+    groupRounds(members).flatMap((pairs, r) => pairs.map(([entryA, entryB], i) => ({
+      id: `group-${groupName}-r${r + 1}m${i + 1}`, groupName, round: r + 1, entryA, entryB,
+    }))));
 }
 
 /**
@@ -189,23 +186,4 @@ export function calculateGroupStandings(
   });
 
   return standings;
-}
-
-/**
- * Qualifies top 2 from each group and pairs them across groups for the knockout stage.
- * E.g., Group A #1 vs Group B #2, Group B #1 vs Group A #2.
- */
-export function qualifyGroupTop2(
-  groupStandings: Record<string, GroupStandingsRow[]>
-): KnockoutParticipant[] {
-  const qualifiers: KnockoutParticipant[] = [];
-  const groupNames = Object.keys(groupStandings).sort();
-
-  for (const name of groupNames) {
-    const standings = groupStandings[name];
-    if (standings.length >= 1) qualifiers.push(standings[0].participant);
-    if (standings.length >= 2) qualifiers.push(standings[1].participant);
-  }
-
-  return qualifiers;
 }

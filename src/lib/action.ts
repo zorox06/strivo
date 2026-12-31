@@ -12,6 +12,7 @@ const DATABASE: Record<string, string> = {
   round_unfinished: 'Finish every match in this round first.',
   draw_changed: 'Someone else just changed this draw. Reload and try again.',
   already_saved: 'This result is already saved.',
+  knockout_made: 'The knockout is out, so group scores are closed. Take the knockout back first.',
   next_started: 'The next match has already started, so this result can’t be changed.',
   played_since: 'One of these players has played since, so this result can’t be changed.',
   not_saved: 'This match has no saved result.',

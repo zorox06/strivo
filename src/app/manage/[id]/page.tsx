@@ -4,12 +4,15 @@ import Act from '@/components/Act';
 import Backdrop from '@/components/Backdrop';
 import BigScore from '@/components/BigScore';
 import EntryDesk from '@/components/EntryDesk';
+import MatchDesk from '@/components/MatchDesk';
+import TeamDesk from '@/components/TeamDesk';
 import HelperDesk from '@/components/HelperDesk';
 import Refresh from '@/components/Refresh';
 import Shell from '@/components/Shell';
 import { startMatch } from '@/app/actions/match';
 import { clearDraw, publishDraw } from '@/app/actions/tournament';
-import { getHelpers, getTournament, type LogRow } from '@/lib/data';
+import { buildBoard, isBoard } from '@/lib/board';
+import { getEveryone, getHelpers, getTournament, type LogRow } from '@/lib/data';
 import { planNext } from '@/lib/draws/plan';
 import { capital, count, entryName, roundSingle, roundTitle, scoreLine } from '@/lib/text';
 import { getAccess, requirePlayer } from '@/lib/viewer';
@@ -28,6 +31,9 @@ function story({ action, details: d }: LogRow): string {
     case 'entries_paired': return `paired up everyone waiting in${at}`;
     case 'entry_withdrawn': return `withdrew from${at}`;
     case 'entry_removed': return `removed ${d.names} from${at}`;
+    case 'team_set': return `put ${d.names} in ${d.place}`;
+    case 'knockout_cleared': return 'took back the knockout';
+    case 'result_corrected': return `corrected a score: ${d.winner} beat ${d.loser}, ${d.score}`;
     case 'draw_published': return `published the${at} draw, ${roundSingle(String(d.round))}`;
     case 'draw_cleared': return `took back the${at} draw`;
     case 'result_saved': return `saved ${d.winner} beat ${d.loser}, ${d.score}`;
@@ -52,9 +58,20 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const nav = (
     <>
       <Link href={`/tournaments/${id}${category ? `?c=${category.id}` : ''}`} className="soft inline-flex min-h-11 items-center">{tournament.name}</Link>
-      <nav aria-label="Run the tournament" className="seg mb-10 mt-2">{tabs.map(([key, label]) => <Link key={key} href={`/manage/${id}?tab=${key}${category ? `&c=${category.id}` : ''}`} {...(key === tab ? { 'aria-current': 'page' as const } : {})}>{label}</Link>)}</nav>
+      <nav aria-label="Run the tournament" className="seg mb-10 mt-2">{tabs.map(([key, label]) => [key, category && isBoard(category) ? ({ courts: 'Matches', entries: 'Teams', helpers: 'Helpers' } as const)[key] : label] as const).map(([key, label]) => <Link key={key} href={`/manage/${id}?tab=${key}${category ? `&c=${category.id}` : ''}`} {...(key === tab ? { 'aria-current': 'page' as const } : {})}>{label}</Link>)}</nav>
     </>
   );
+  if (category && isBoard(category) && tab !== 'helpers') {
+    const board = buildBoard(category, entries.filter((e) => e.categoryId === category.id), matches.filter((m) => m.categoryId === category.id));
+    return (
+      <Shell tone="dark" active="tournaments" player={player}>
+        <div className="mx-auto max-w-[1100px] px-6 pb-20 pt-2 md:px-14 md:pt-6">
+          {nav}
+          {tab === 'courts' ? <><Refresh every={8000} /><MatchDesk board={board} category={category} /></> : <TeamDesk category={category} board={board} everyone={await getEveryone()} full={full} />}
+        </div>
+      </Shell>
+    );
+  }
   const wrap = 'mx-auto max-w-[1440px] px-6 pb-20 pt-2 md:px-14 md:pt-6';
 
   // What each category could do next, once its current matches are all saved.
@@ -66,7 +83,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
 
   if (tab === 'courts') {
     const live = matches.filter((m) => m.status === 'in_progress');
-    const ready = matches.filter((m) => m.status === 'pending' && m.a && m.b).sort((x, y) => x.round - y.round);
+    const ready = matches.filter((m) => m.status === 'pending' && m.a && m.b)
+      // Third place is played before the final.
+      .sort((x, y) => x.round - y.round || Number(y.roundName === 'Third place') - Number(x.roundName === 'Third place'));
     const waiting = matches.filter((m) => m.status === 'pending' && !(m.a && m.b));
     const done = matches.filter((m) => m.status === 'completed').sort((x, y) => (y.completedAt ?? '').localeCompare(x.completedAt ?? ''));
     const busyCourts = new Set(live.map((m) => m.court));

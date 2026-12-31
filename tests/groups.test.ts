@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { snakeDistribute, generateGroupMatches, calculateGroupStandings, qualifyGroupTop2 } from '../src/lib/draws/groups';
+import { snakeDistribute, generateGroupMatches, calculateGroupStandings, groupRounds } from '../src/lib/draws/groups';
 
 describe('Group Stage & Snake Distribution', () => {
   it('correctly distributes 9 players into 3 groups via snake distribution (A, B, C, C, B, A, A, B, C)', () => {
@@ -39,12 +39,7 @@ describe('Group Stage & Snake Distribution', () => {
     const matches = generateGroupMatches(groups);
     // For 3 players: 3 matches (1v2, 1v3, 2v3)
     expect(matches.length).toBe(3);
-    expect(matches[0].entryA.id).toBe('p1');
-    expect(matches[0].entryB.id).toBe('p2');
-    expect(matches[1].entryA.id).toBe('p1');
-    expect(matches[1].entryB.id).toBe('p3');
-    expect(matches[2].entryA.id).toBe('p2');
-    expect(matches[2].entryB.id).toBe('p3');
+    expect(matches.map((m) => [m.entryA.id, m.entryB.id].join()).sort()).toEqual(['p1,p2', 'p1,p3', 'p2,p3']);
   });
 
   it('calculates group standings based on match wins, set difference, and points', () => {
@@ -102,23 +97,10 @@ describe('Group Stage & Snake Distribution', () => {
     expect(standings[2].rank).toBe(3);
   });
 
-  it('qualifies top 2 from each group for knockout stage', () => {
-    const groupAStandings = [
-      { participant: { id: 'a1', name: 'A1', rating: 1200 }, rank: 1, won: 2, lost: 0, played: 2, setsWon: 4, setsLost: 0, pointsWon: 84, pointsLost: 40, pointsDiff: 44 },
-      { participant: { id: 'a2', name: 'A2', rating: 1000 }, rank: 2, won: 1, lost: 1, played: 2, setsWon: 2, setsLost: 2, pointsWon: 70, pointsLost: 70, pointsDiff: 0 },
-      { participant: { id: 'a3', name: 'A3', rating: 800 }, rank: 3, won: 0, lost: 2, played: 2, setsWon: 0, setsLost: 4, pointsWon: 40, pointsLost: 84, pointsDiff: -44 },
-    ];
-
-    const groupBStandings = [
-      { participant: { id: 'b1', name: 'B1', rating: 1150 }, rank: 1, won: 2, lost: 0, played: 2, setsWon: 4, setsLost: 0, pointsWon: 84, pointsLost: 45, pointsDiff: 39 },
-      { participant: { id: 'b2', name: 'B2', rating: 950 }, rank: 2, won: 1, lost: 1, played: 2, setsWon: 2, setsLost: 3, pointsWon: 65, pointsLost: 75, pointsDiff: -10 },
-    ];
-
-    const qualifiers = qualifyGroupTop2({
-      A: groupAStandings,
-      B: groupBStandings,
-    });
-
-    expect(qualifiers.map((p) => p.id)).toEqual(['a1', 'a2', 'b1', 'b2']);
+  it.each([3, 4, 5, 6, 7])('orders a group of %i so nobody plays twice in a round', (size) => {
+    const members = Array.from({ length: size }, (_, i) => i);
+    const rounds = groupRounds(members);
+    for (const round of rounds) expect(new Set(round.flat()).size).toBe(round.length * 2);
+    expect(new Set(rounds.flat().map((p) => p.join())).size).toBe((size * (size - 1)) / 2);
   });
 });

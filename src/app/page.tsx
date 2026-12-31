@@ -6,6 +6,7 @@ import Landing from '@/components/Landing';
 import Refresh from '@/components/Refresh';
 import Shell from '@/components/Shell';
 import Trace from '@/components/Trace';
+import { isBoard } from '@/lib/board';
 import { getHistory, getHome, getMeetings, getTournaments, type FullMatch, type TournamentCard } from '@/lib/data';
 import { preview, type RatedPlayer } from '@/lib/rating/engine';
 import { capital, dayMonth, entryName, entryShort, inEntry, percent, roundSingle, scoreLine, signed } from '@/lib/text';
@@ -37,10 +38,10 @@ function Side({ others, open }: { others: FullMatch[]; open: TournamentCard[] })
           </Link>
         );
       })}
-      {open.map(({ tournament, entered }) => (
+      {open.map(({ tournament, entered, board }) => (
         <div key={tournament.id} className="rule flex min-h-[72px] items-center justify-between gap-4">
           <Link href={`/tournaments/${tournament.id}`}>{tournament.name}<span className="soft block text-[15px] font-normal">{dayMonth(tournament.date)}</span></Link>
-          {entered.length ? <span>Entered</span> : <Link href={`/tournaments/${tournament.id}/enter`} className="btn btn-main btn-small">Enter</Link>}
+          {board ? null : entered.length ? <span>Entered</span> : <Link href={`/tournaments/${tournament.id}/enter`} className="btn btn-main btn-small">Enter</Link>}
         </div>
       ))}
     </div>
@@ -95,10 +96,10 @@ export default async function Home() {
         <Backdrop wide="field" position="36% 50%" tallPosition="33% 40%" className="-top-20"><div className="absolute inset-0 bg-gradient-to-t from-night via-night/60 to-night/10 lg:bg-gradient-to-r lg:from-transparent lg:to-night/95" /></Backdrop>
         <div className={wrap}>
           <div className="flex min-h-[52dvh] flex-col justify-end pb-10 lg:pb-14">
-            <p className="text-[17px] font-medium">{capital(roundSingle(current.match.roundName))}, {where(current.match)}. {current.tournament.name}</p>
+            <p className="text-[17px] font-medium">{capital(roundSingle(current.match.roundName))}{isBoard(current.category) ? '' : `, ${where(current.match)}`}. {current.tournament.name}</p>
             <h1 className="rise mt-4 text-[clamp(48px,7.6vw,112px)] leading-[.95]">{entryShort(theirs)} {theirs.players.length > 1 ? 'are' : 'is'} next.</h1>
             <div className="mt-8 flex flex-wrap gap-3">
-              {canScore && <Link href={`/matches/${current.match.id}/score`} className="btn btn-main">Start scoring</Link>}
+              {canScore && <Link href={`/matches/${current.match.id}/score${isBoard(current.category) ? '?paper=1' : ''}`} className="btn btn-main">{isBoard(current.category) ? 'Put the score in' : 'Start scoring'}</Link>}
               <Link href={`/tournaments/${current.tournament.id}?c=${current.category.id}`} className={`btn ${canScore ? 'btn-quiet' : 'btn-main'}`}>See the draw</Link>
             </div>
           </div>
