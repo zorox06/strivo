@@ -46,7 +46,7 @@ export default async function PlayerPage({ subject, viewer }: { subject: Player;
               <p className="soft mt-1">@{subject.username}{subject.bio && <span className="hidden md:inline"> · {subject.bio}</span>}</p>
             </div>
           </div>
-          {own && <Link href="/profile/edit" className="flex min-h-11 items-center font-semibold text-court">Edit</Link>}
+          {own && <Link href="/profile/edit" className="btn btn-quiet btn-small !gap-[.25em]">Edit<span className="hidden md:inline">profile</span></Link>}
         </div>
         {subject.bio && <p className="mt-4 md:hidden">{subject.bio}</p>}
 
@@ -54,7 +54,7 @@ export default async function PlayerPage({ subject, viewer }: { subject: Player;
           <div>
             <p className="big text-[148px] md:text-[clamp(200px,20vw,300px)]" aria-label={`Rating ${subject.rating}`}>{subject.rating}</p>
             <p className="soft mt-7 max-w-[360px] text-[18px]">{lines.join(' ')}</p>
-            {history.length > 0 && <p className="soft mt-1 max-w-[360px] text-[15px]">{subject.rating_deviation > SETTLED_DEVIATION ? 'Still settling, so each match moves it further.' : `Settled. Best ever ${subject.peak_rating}.`} <Link href="/ratings" className="underline underline-offset-4">How it works</Link></p>}
+            {history.length > 0 && <p className="soft mt-1 max-w-[360px] text-[15px]">{subject.rating_deviation > SETTLED_DEVIATION ? 'Still settling, so each match moves it further.' : `Settled. Best ever ${subject.peak_rating}.`} <Link href="/ratings" className="whitespace-nowrap underline underline-offset-4">How it works</Link></p>}
           </div>
           <Trace className="mt-8 text-court" height={260} values={history.length ? [history[0].rating_before, ...history.map((h) => h.rating_after)] : []} />
         </div>

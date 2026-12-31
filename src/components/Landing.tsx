@@ -27,7 +27,7 @@ export default function Landing() {
         </Backdrop>
         <header className={`${wrap} flex h-20 items-center justify-between`}>
           <Brand />
-          <nav aria-label="Main" className="flex items-center gap-5 md:gap-7 md:rounded-full md:bg-night md:py-1.5 md:pl-7 md:pr-1.5">
+          <nav aria-label="Main" className="flex items-center gap-7 rounded-full bg-night px-5 md:py-1.5 md:pl-7 md:pr-1.5">
             <Link href="/ratings" className="hidden leading-[2.75] md:block">Ratings</Link>
             <Link href="/sign-in" className="font-medium leading-[2.75]">Sign in</Link>
             <Link href="/sign-up" className="btn btn-main btn-small hidden md:inline-flex">Join Strivo</Link>
@@ -70,7 +70,7 @@ export default function Landing() {
       </section>
 
       <section className="tone-light relative isolate !bg-[#C9C9C6]">
-        <Backdrop wide="studio" position="84% 50%" className="max-md:!inset-auto max-md:bottom-0 max-md:h-[460px] max-md:w-full" />
+        <Backdrop wide="studio" position="84% 50%" className="max-md:!top-auto max-md:h-[460px] max-md:w-full"><div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[#C9C9C6] to-transparent md:hidden" /></Backdrop>
         <div className={`${wrap} pb-[480px] pt-20 md:min-h-[900px] md:py-28`}>
           <h2 className={title}>A number you<br />have to earn.</h2>
           <p className="mt-7 max-w-[460px] text-[19px] text-[#3F4845]">Everyone starts at 500. Beat someone stronger and you gain more. Lose to someone newer and it costs you.</p>

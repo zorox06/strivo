@@ -74,6 +74,9 @@
   @media (prefers-reduced-motion: no-preference) { .sheet[open] { animation: sheet .35s var(--ease-swift); } }
   @keyframes sheet { from { transform: translateY(100%); } }
 
+  .menu { box-shadow: 0 0 0 1px rgb(6 10 9 / .06), 0 18px 50px rgb(6 10 9 / .22); transform-origin: top right; animation: menu .18s var(--ease-swift); }
+  @keyframes menu { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+
   .problem { color: var(--color-out); font-weight: 500; }
   .tone-dark .problem { color: #FFB4A3; }
   .tone-dark .panel .problem, .tone-dark .tone-light .problem { color: var(--color-out); }

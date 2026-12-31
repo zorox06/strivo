@@ -69,7 +69,7 @@ export default function NewTournament({ today }: { today: string }) {
             <div key={name} className="rule grid min-h-[84px] grid-cols-[1fr_auto] items-center gap-x-5 gap-y-3 py-4 md:grid-cols-[280px_1fr_auto]">
               <span className={`text-[26px] tracking-[-.03em] ${format ? 'font-medium' : 'soft'}`}>{name}</span>
               <span className="max-md:order-3 max-md:col-span-2">
-                {format && <span role="group" aria-label={`${name} format`} className="seg">{FORMATS.map(([key, label]) => <button key={key} type="button" aria-pressed={format === key} onClick={() => setFormats((f) => ({ ...f, [name]: key }))}>{label}</button>)}</span>}
+                {format && <span role="group" aria-label={`${name} format`} className="seg max-md:w-full max-md:[&>*]:px-2.5 max-md:[&>*]:text-[14px]">{FORMATS.map(([key, label]) => <button key={key} type="button" aria-pressed={format === key} onClick={() => setFormats((f) => ({ ...f, [name]: key }))}>{label}</button>)}</span>}
               </span>
               <label className="relative flex min-h-11 items-center"><input type="checkbox" aria-label={`Host ${name.toLowerCase()}`} checked={!!format} onChange={(e) => setFormats((f) => ({ ...f, [name]: e.target.checked ? 'knockout' : null }))} className="sr-only" /><span className="switch" /></label>
             </div>

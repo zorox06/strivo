@@ -61,7 +61,7 @@ export default async function Page() {
           {!star && <><h2 className="text-[clamp(38px,4.6vw,64px)]">Nothing on the calendar.</h2><p className="soft mb-8 mt-5 max-w-[420px] text-[18px]">{player.is_admin ? 'Start a tournament and it shows up here for everyone.' : 'When an organiser opens a tournament, it shows up here.'}</p>{start}</>}
           <Rows title="On now" cards={running.filter((c) => c !== star)} />
           <Rows title="Next" cards={next.filter((c) => c !== star || !c.entered.length)} />
-          <Rows title="Played" cards={played} />
+          <Rows title="Played" cards={played.filter((c) => c !== star)} />
         </div>
       </div>
     </Shell>

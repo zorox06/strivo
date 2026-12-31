@@ -38,7 +38,7 @@ export default function RatingCalculator() {
         <div role="group" aria-label="Scoreline" className="seg w-full">{SCORES.map((s, i) => <button key={s.label} type="button" aria-pressed={score === i} onClick={() => setScore(i)} className="!px-3">{s.label}</button>)}</div>
         <label className="relative flex min-h-12 items-center justify-between gap-4 font-medium">You’re new here<input type="checkbox" checked={fresh} onChange={(e) => setFresh(e.target.checked)} className="sr-only" /><span className="switch" /></label>
       </div>
-      <div aria-live="polite" className="figures flex items-end justify-between gap-3 md:self-end">
+      <div aria-live="polite" className="figures flex items-end justify-between gap-3 md:self-center">
         {[[percent(win.expected), 'to win'], [signed(win.delta), 'if you do'], [signed(loss.delta), 'if you don’t']].map(([value, label], i) => (
           <p key={label} className={i === 1 ? 'text-court' : ''}><span className="block text-[clamp(38px,5vw,64px)] font-medium leading-none tracking-[-.05em]">{value}</span><span className="soft mt-3 block">{label}</span></p>
         ))}

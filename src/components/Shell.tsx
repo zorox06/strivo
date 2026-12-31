@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import Avatar from './Avatar';
+import AccountMenu from './AccountMenu';
 import Brand from './Brand';
 import type { Player } from '@/lib/types';
 
@@ -20,14 +20,14 @@ export default function Shell({ tone, active, player, children }: {
   return (
     <div className={`tone-${tone} relative isolate flex min-h-dvh flex-col`}>
       <a href="#main" className="btn btn-main btn-small absolute left-4 top-3 z-50 -translate-y-24 focus:translate-y-0">Skip to content</a>
-      <header className="relative z-20 mx-auto grid h-20 w-full max-w-[1440px] grid-cols-[1fr_auto] items-center px-6 md:grid-cols-[1fr_auto_1fr] md:px-14">
+      <header className="relative z-40 mx-auto grid h-20 w-full max-w-[1440px] grid-cols-[1fr_auto] items-center px-6 md:grid-cols-[1fr_auto_1fr] md:px-14">
         <span><Brand /></span>
         <nav aria-label="Main" className="hidden gap-9 md:flex">
           {LINKS.map((l) => (
             <Link key={l.key} href={l.href} {...link(l.key)} className={`leading-[2.75] ${l.key === active ? 'font-semibold' : 'soft hover:text-inherit'}`}>{l.label}</Link>
           ))}
         </nav>
-        <Link href="/profile" aria-label="Your profile" className="flex min-h-11 items-center justify-self-end"><Avatar player={player} /></Link>
+        <AccountMenu player={player} />
       </header>
       <main id="main" className="relative flex-1 pb-24 md:pb-0">{children}</main>
       <nav aria-label="Main" className={`tone-${tone} rule fixed inset-x-0 bottom-0 z-30 flex justify-between px-6 pb-[max(10px,env(safe-area-inset-bottom))] pt-1 md:hidden`}>
