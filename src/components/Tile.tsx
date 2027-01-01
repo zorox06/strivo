@@ -11,3 +11,12 @@ export function Names({ name }: { name: string }) {
   const [one, two] = name.split(' and ');
   return two ? <><span className="whitespace-nowrap">{one} and</span><br />{two}</> : <>{name}</>;
 }
+
+/** The longer of a pair's two names, for sizing. */
+export const longest = (name: string) => Math.max(...name.split(' and ').map((w) => w.length));
+
+/** The same pair in a small desktop tile: cut with an ellipsis rather than wrapped, so the tile keeps its height. */
+export function TileNames({ name }: { name: string }) {
+  const [one, two] = name.split(' and ');
+  return two ? <span title={name}><span className="block truncate">{one}<span className="sr-only"> and </span></span><span className="block truncate">{two}</span></span> : <>{name}</>;
+}

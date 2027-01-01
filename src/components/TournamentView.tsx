@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Pair } from './Avatar';
-import { Names, paint } from './Tile';
+import { longest, Names, paint, TileNames } from './Tile';
 import { buildBoard, fullName, has, journeyOf, loserOf, scoresOf, winnerOf, type Board, type Fixture, type Group, type GroupName, type Journey, type Node, type NodeKey } from '@/lib/board';
 import { firstName, signed } from '@/lib/text';
 import type { Category, Entry, Match } from '@/lib/types';
@@ -26,15 +26,18 @@ function CourtHero({ journey, partner }: { journey: Journey; partner?: string })
   const halves = [{ key: 'far', side: fixture[theirs], at: theirs, lines: fixture[theirs].name.split(' and ') }, { key: 'near', side: me, at: mine, lines: ['You', partner ? `and ${partner}` : ''] }] as const;
   const body = halves.map(({ key, side, at, lines }) => {
     const far = key === 'far';
+    const room = Math.max(...lines.map((l) => l.length));
+    // Only names too long for a phone shrink. Everyone else stays at full size.
+    const size = room > 12 ? { fontSize: `clamp(20px, ${Math.round(1300 / room) / 10}vw, 72px)` } : undefined;
     const dim = done && lost?.tag === side.tag;
     const stroke = side.group === 'A' ? (dim ? '#7B8481' : '#C9C9C0') : side.group === 'B' ? (dim ? '#3E7461' : '#5FA98E') : '#4B5350';
     return (
       <div key={key} className={`relative h-[208px] md:h-[250px] ${paint(side, dim)} ${far ? '' : 'mt-[7px]'}`}>
         <span aria-hidden="true" className={`absolute inset-x-5 border-x-2 ${far ? 'bottom-0 top-3.5 border-t-2' : 'bottom-3.5 top-0 border-b-2'}`} style={{ borderColor: stroke }} />
         <span aria-hidden="true" className={`absolute inset-x-5 h-0.5 ${far ? 'bottom-9' : 'top-9'}`} style={{ background: stroke }} />
-        <div className={`absolute inset-x-[34px] flex items-start justify-between gap-4 text-[clamp(38px,13.4vw,54px)] font-semibold leading-[.92] tracking-[-.055em] md:text-[72px] ${far ? 'top-[54px]' : 'top-[58px]'}`}>
+        <div className={`absolute inset-x-[34px] flex items-start justify-between gap-4 text-[clamp(38px,13.4vw,54px)] font-semibold leading-[.92] tracking-[-.055em] md:text-[72px] ${far ? 'top-[54px]' : 'top-[58px]'}`} style={size}>
           <p className="min-w-0">{lines[0]}{lines[1] && <><br />{lines[1]}</>}</p>
-          <Scores fixture={fixture} side={at} className="flex-col tracking-[-.05em]" />
+          <Scores fixture={fixture} side={at} className={`flex-col tracking-[-.05em] ${scoresOf(fixture, at).length > 2 ? 'md:text-[46px]' : ''}`} />
         </div>
         <p className={`absolute inset-x-[34px] flex justify-between text-[16px] font-semibold ${far ? 'top-6' : 'bottom-6'}`}><span>{far ? label : done ? (winnerOf(fixture)?.tag === me.tag ? 'You won' : 'Good game') : 'Up next'}</span><span>{side.tag}</span></p>
       </div>
@@ -95,8 +98,8 @@ function GroupTable({ group, me, tight }: { group: Group; me: string; tight?: bo
             const line = `${i === 4 ? `border-t-[5px] ${edge}` : `border-t ${rule}`}`;
             return (
               <tr key={r.side.tag}>
-                <th scope="row" className={`h-[62px] text-left font-semibold ${line}`}>
-                  <span className={`flex items-center ${tight ? 'gap-2.5' : 'gap-3'}`}><span className="w-5 flex-none text-[32px] leading-none tracking-[-.05em]">{r.rank}</span><span className={`leading-[1.12] tracking-[-.025em] ${tight ? 'text-[17px]' : 'text-[18px]'}`}>{r.side.entry ? <Names name={r.side.name} /> : <span className="font-medium">To be added</span>}<span className="mt-0.5 block text-[13px] font-bold tracking-normal">{r.side.tag}{has(r.side, me) && ', you'}</span></span></span>
+                <th scope="row" className={`h-[62px] text-left font-semibold ${tight ? 'w-full max-w-0 pr-3' : ''} ${line}`}>
+                  <span className={`flex items-center ${tight ? 'gap-2.5' : 'gap-3'}`}><span className="w-5 flex-none text-[32px] leading-none tracking-[-.05em]">{r.rank}</span><span className={`tracking-[-.025em] ${tight ? `min-w-0 leading-[1.2] ${longest(r.side.name) > 9 ? 'text-[14px]' : 'text-[17px]'}` : 'text-[18px] leading-[1.12]'}`}>{r.side.entry ? (tight ? <TileNames name={r.side.name} /> : <Names name={r.side.name} />) : <span className="font-medium">To be added</span>}<span className="mt-0.5 block text-[13px] font-bold tracking-normal">{r.side.tag}{has(r.side, me) && ', you'}</span></span></span>
                 </th>
                 <td className={line}><span role="img" aria-label={`${r.won} won, ${r.lost} lost`} className={`flex ${tight ? 'gap-[3px]' : 'gap-[5px]'}`}>{r.form.map((w, k) => <span key={k} className={`${tight ? 'size-[13px]' : 'size-[15px]'} rounded-full border-2 ${w ? filled : w === false ? edge : `${edge} opacity-30`}`} />)}</span></td>
                 <td className={`text-right text-[18px] font-semibold ${line}`}>{signed(r.points)}</td>
@@ -200,11 +203,11 @@ function WideMatch({ node, x, y, big }: { node: Node; x: number; y: number; big?
   const small = node.key === 't';
   const body = (['a', 'b'] as const).map((k) => (
     <span key={k} style={{ height: big ? 92 : small ? 58 : 80 }} className={`flex items-center justify-between gap-1.5 ${big ? 'px-4' : 'px-3'} ${paint(node[k], lost === node[k])}`}>
-      <span className={`min-w-0 font-semibold leading-[1.06] tracking-[-.035em] ${big ? 'text-[25px]' : node[k].entry ? 'text-[16px]' : 'text-[15px]'}`}>{node[k].entry ? <Names name={node[k].name} /> : node[k].name}{!small && node[k].entry && <span className="mt-1 block text-[13px] font-bold tracking-normal">{node[k].tag}</span>}</span>
+      <span className={`min-w-0 font-semibold leading-[1.2] tracking-[-.035em] ${!node[k].entry ? (big ? 'text-[25px]' : 'text-[15px]') : big ? (longest(node[k].name) > 8 ? 'text-[19px]' : 'text-[25px]') : longest(node[k].name) > 11 ? 'text-[12.5px]' : longest(node[k].name) > 8 ? 'text-[14px]' : 'text-[16px]'}`}>{node[k].entry ? <TileNames name={node[k].name} /> : node[k].name}{!small && node[k].entry && <span className="mt-1 block text-[13px] font-bold tracking-normal">{node[k].tag}</span>}</span>
       <Scores fixture={node} side={k} className={`font-semibold tracking-[-.04em] ${big ? 'gap-2.5 text-[34px]' : scoresOf(node, k).length > 2 ? 'gap-1 text-[16px]' : 'gap-1.5 text-[21px]'}`} />
     </span>
   ));
-  const shape = 'grid gap-1 overflow-hidden rounded-[18px]';
+  const shape = 'grid grid-cols-[minmax(0,1fr)] gap-1 overflow-hidden rounded-[18px]';
   return (
     <div className="absolute" style={{ left: x, top: y, width: big ? 282 : 174 }}>
       <p className={`mb-1.5 font-semibold tracking-[-.015em] ${big ? 'text-[20px]' : 'text-[15px]'}`}>{node.title}</p>
@@ -213,9 +216,42 @@ function WideMatch({ node, x, y, big }: { node: Node; x: number; y: number; big?
   );
 }
 
+/** The knockout as a wide tree, quarter-finals at the foot and the final at the top. */
+function KnockoutTree({ board }: { board: Board }) {
+  const at = (key: NodeKey) => board.nodes.find((n) => n.key === key)!;
+  return (
+    <div className="relative mx-auto h-[752px] w-[744px]">
+      <svg aria-hidden="true" className="absolute inset-0" width="744" height="752" fill="none" stroke="#6B7672" strokeWidth="2"><path d="M87 548V533Q87 521 99 521H265Q277 521 277 533V548 M467 548V533Q467 521 479 521H645Q657 521 657 533V548 M183 521V484 M563 521V484 M183 288V272Q183 260 195 260H551Q563 260 563 272V288 M373 260V222" /></svg>
+      <WideMatch node={at('f')} x={232} y={0} big /><WideMatch node={at('t')} x={570} y={0} />
+      <WideMatch node={at('s1')} x={96} y={290} /><WideMatch node={at('s2')} x={476} y={290} />
+      <WideMatch node={at('q1')} x={0} y={550} /><WideMatch node={at('q4')} x={190} y={550} /><WideMatch node={at('q3')} x={380} y={550} /><WideMatch node={at('q2')} x={570} y={550} />
+    </div>
+  );
+}
+
+function GroupMatches({ board }: { board: Board }) {
+  return (
+    <>
+      <h2 className="mb-6 mt-16 text-[46px] !font-semibold">Group matches</h2>
+      <div className="grid grid-cols-2 gap-8">{board.groups.map((g) => <section key={g.name} aria-label={`Group ${g.name} matches`} className={`rounded-[32px] px-7 pb-8 ${flood(g.name)}`}><Rounds group={g} /></section>)}</div>
+    </>
+  );
+}
+
+/** On a computer before the draw: who is playing, who they meet, and the road to the final. */
+function Upcoming({ board, me }: { board: Board; me: string }) {
+  return (
+    <>
+      <Teams board={board} me={me} />
+      <GroupMatches board={board} />
+      <h2 className="mb-8 mt-16 text-[46px] !font-semibold">Knockout</h2>
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Knockout"><KnockoutTree board={board} /></div>
+    </>
+  );
+}
+
 /** On a computer: Group A on the left, Group B on the right, and the knockout climbing between them. */
 function Overview({ board, me }: { board: Board; me: string }) {
-  const at = (key: NodeKey) => board.nodes.find((n) => n.key === key)!;
   const [a, b] = board.groups;
   const panel = (g: Group) => <section aria-label={`Group ${g.name}`} className={`min-w-0 rounded-[32px] p-6 ${flood(g.name)}`}><h2 className="mb-9 text-[170px] !font-semibold !leading-[.74] !tracking-[-.07em]"><span className="mb-7 block text-[20px] leading-none tracking-[-.02em]">Group</span>{g.name}</h2><GroupTable group={g} me={me} tight /></section>;
   return (
@@ -223,17 +259,11 @@ function Overview({ board, me }: { board: Board; me: string }) {
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_744px_minmax(0,1fr)]">
         <div className="contents max-xl:[&>*]:order-2">{panel(a)}</div>
         <div className="overflow-x-auto max-xl:order-1" tabIndex={0} role="region" aria-label="Knockout">
-          <div className="relative mx-auto h-[752px] w-[744px]">
-            <svg aria-hidden="true" className="absolute inset-0" width="744" height="752" fill="none" stroke="#6B7672" strokeWidth="2"><path d="M87 548V533Q87 521 99 521H265Q277 521 277 533V548 M467 548V533Q467 521 479 521H645Q657 521 657 533V548 M183 521V484 M563 521V484 M183 288V272Q183 260 195 260H551Q563 260 563 272V288 M373 260V222" /></svg>
-            <WideMatch node={at('f')} x={232} y={0} big /><WideMatch node={at('t')} x={570} y={0} />
-            <WideMatch node={at('s1')} x={96} y={290} /><WideMatch node={at('s2')} x={476} y={290} />
-            <WideMatch node={at('q1')} x={0} y={550} /><WideMatch node={at('q4')} x={190} y={550} /><WideMatch node={at('q3')} x={380} y={550} /><WideMatch node={at('q2')} x={570} y={550} />
-          </div>
+          <KnockoutTree board={board} />
         </div>
         <div className="contents max-xl:[&>*]:order-3">{panel(b)}</div>
       </div>
-      <h2 className="mb-6 mt-16 text-[46px] !font-semibold">Group matches</h2>
-      <div className="grid grid-cols-2 gap-8">{board.groups.map((g) => <section key={g.name} aria-label={`Group ${g.name} matches`} className={`rounded-[32px] px-7 pb-8 ${flood(g.name)}`}><Rounds group={g} /></section>)}</div>
+      <GroupMatches board={board} />
     </>
   );
 }
@@ -257,7 +287,7 @@ export default function TournamentView({ category, entries, matches, me }: { cat
       </div>
       <div className="hidden lg:block">
         {journey && <div className="mb-14 grid grid-cols-[minmax(0,1fr)_400px] gap-14"><CourtHero journey={journey} partner={partner} /><Road journey={journey} /></div>}
-        {board.stage === 'teams' ? <Teams board={board} me={me} /> : <Overview board={board} me={me} />}
+        {board.stage === 'teams' ? <Upcoming board={board} me={me} /> : <Overview board={board} me={me} />}
       </div>
     </>
   );

@@ -7,7 +7,7 @@ import Avatar, { Pair } from './Avatar';
 import { paint } from './Tile';
 import { publishDraw, removeEntry, setTeam } from '@/app/actions/tournament';
 import type { Board, Side } from '@/lib/board';
-import { capital, count, entryName } from '@/lib/text';
+import { capital, count, entryName, firstName } from '@/lib/text';
 import type { Category, Player } from '@/lib/types';
 
 /** Ten places, A1 to B5. Tap one, tap two players, save. */
@@ -70,7 +70,7 @@ function TeamSheet({ place, category, board, everyone, seats, close }: { place: 
     router.refresh();
     close();
   });
-  const names = chosen.map((id) => everyone.find((p) => p.id === id)?.name.split(/\s+/)[0]).filter(Boolean);
+  const names = chosen.map((id) => firstName(everyone.find((p) => p.id === id)?.name ?? '')).filter(Boolean);
   return (
     <div className="flex max-h-[88dvh] flex-col">
       <div className="px-6 pt-6">

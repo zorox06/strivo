@@ -11,7 +11,11 @@ export const ordinal = (n: number) => {
 export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0');
 export const percent = (p: number) => `${Math.round(p * 100)}%`;
 
-export const firstName = (name: string) => name.trim().split(/\s+/)[0];
+/** "Meera". A lone initial in front is skipped and the rest kept: "V Nivas Reddy" is "Nivas Reddy". */
+export const firstName = (name: string) => {
+  const [first, ...rest] = name.trim().split(/\s+/);
+  return /^\p{L}\.?$/u.test(first) && rest.length ? rest.join(' ') : first;
+};
 export const initials = (name: string) => {
   const parts = name.trim().split(/\s+/);
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
