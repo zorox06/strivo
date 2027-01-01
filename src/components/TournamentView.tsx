@@ -198,12 +198,18 @@ function Chosen({ node }: { node: Node }) {
   );
 }
 
+/** "Winner of quarter-final 1", broken before the match so its number never drops to a line alone. */
+function Waiting({ name, split }: { name: string; split: boolean }) {
+  const [what, match] = name.split(/ of (?=quarter)/);
+  return split && match ? <>{what} of<br /><span className="whitespace-nowrap">{match}</span></> : <>{name}</>;
+}
+
 function WideMatch({ node, x, y, big }: { node: Node; x: number; y: number; big?: boolean }) {
   const lost = loserOf(node);
   const small = node.key === 't';
   const body = (['a', 'b'] as const).map((k) => (
     <span key={k} style={{ height: big ? 92 : small ? 58 : 80 }} className={`flex items-center justify-between gap-1.5 ${big ? 'px-4' : 'px-3'} ${paint(node[k], lost === node[k])}`}>
-      <span className={`min-w-0 font-semibold leading-[1.2] tracking-[-.035em] ${!node[k].entry ? (big ? 'text-[25px]' : 'text-[15px]') : big ? (longest(node[k].name) > 8 ? 'text-[19px]' : 'text-[25px]') : longest(node[k].name) > 11 ? 'text-[12.5px]' : longest(node[k].name) > 8 ? 'text-[14px]' : 'text-[16px]'}`}>{node[k].entry ? <TileNames name={node[k].name} /> : node[k].name}{!small && node[k].entry && <span className="mt-1 block text-[13px] font-bold tracking-normal">{node[k].tag}</span>}</span>
+      <span className={`min-w-0 font-semibold leading-[1.2] tracking-[-.035em] ${!node[k].entry ? (big ? 'text-[25px]' : 'text-[15px]') : big ? (longest(node[k].name) > 8 ? 'text-[19px]' : 'text-[25px]') : longest(node[k].name) > 11 ? 'text-[12.5px]' : longest(node[k].name) > 8 ? 'text-[14px]' : 'text-[16px]'}`}>{node[k].entry ? <TileNames name={node[k].name} /> : <Waiting name={node[k].name} split={!big && !small} />}{!small && node[k].entry && <span className="mt-1 block text-[13px] font-bold tracking-normal">{node[k].tag}</span>}</span>
       <Scores fixture={node} side={k} className={`font-semibold tracking-[-.04em] ${big ? 'gap-2.5 text-[34px]' : scoresOf(node, k).length > 2 ? 'gap-1 text-[16px]' : 'gap-1.5 text-[21px]'}`} />
     </span>
   ));
@@ -245,7 +251,7 @@ function Upcoming({ board, me }: { board: Board; me: string }) {
       <Teams board={board} me={me} />
       <GroupMatches board={board} />
       <h2 className="mb-8 mt-16 text-[46px] !font-semibold">Knockout</h2>
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Knockout"><KnockoutTree board={board} /></div>
+      <div role="region" aria-label="Knockout"><KnockoutTree board={board} /></div>
     </>
   );
 }
@@ -258,7 +264,7 @@ function Overview({ board, me }: { board: Board; me: string }) {
     <>
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_744px_minmax(0,1fr)]">
         <div className="contents max-xl:[&>*]:order-2">{panel(a)}</div>
-        <div className="overflow-x-auto max-xl:order-1" tabIndex={0} role="region" aria-label="Knockout">
+        <div className="min-w-0 max-xl:order-1" role="region" aria-label="Knockout">
           <KnockoutTree board={board} />
         </div>
         <div className="contents max-xl:[&>*]:order-3">{panel(b)}</div>
